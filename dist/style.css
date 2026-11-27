@@ -5358,7 +5358,12 @@ html, body { max-width: 100%; overflow-x: hidden; }
 }
 
 /* Crop entry: consistent fields and a clear, touch-friendly expense section. */
+html:has(.crop-dialog[open]),
+body:has(.crop-dialog[open]) {
+  overflow-y: hidden;
+}
 .crop-dialog {
+  overscroll-behavior-y: contain;
   width: min(760px, calc(100vw - 32px));
   max-width: calc(100vw - 32px);
   max-height: min(90dvh, 850px);
