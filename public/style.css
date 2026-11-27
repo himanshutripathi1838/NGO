@@ -5325,6 +5325,34 @@ html, body { max-width: 100%; overflow-x: hidden; }
   .network-counts .network-count-card { width:100%; min-height:54px; }
   .network-member-row { grid-template-columns: 38px minmax(0,1fr) 14px; gap:9px; padding:10px; }
   .network-member-initial { width:38px; height:38px; border-radius:11px; }
-  .network-member-meta { display:none; }
+  .network-member-meta { grid-column: 2; justify-items:start; text-align:left; }
+  .network-member-arrow { grid-column:3; grid-row:1 / 3; }
   .network-count-dialog { padding:22px 14px; }
+}
+
+/* Keep dashboard content within the viewport at intermediate sizes. */
+@media (max-width: 960px) {
+  .mobile-tools .mobile-drawer-head button { width:40px; flex:0 0 40px; justify-content:center; }
+  .main, .content, .charts, .panel, .records-panel, .report-page,
+  .report-card, .profile-page-grid, .filters, .filters-left { min-width:0; max-width:100%; }
+  .table-wrap, .bar-scroll { max-width:100%; overflow-x:auto; -webkit-overflow-scrolling:touch; }
+  .role-intro, .panel-head, .table-head, .report-head { flex-wrap:wrap; }
+  dialog { max-width:calc(100vw - 24px); max-height:calc(100dvh - 24px); overflow:auto; }
+}
+
+@media (max-width: 640px) {
+  .auth-layout, .auth-brand, .auth-form, .auth-card { min-width:0; max-width:100%; }
+  .auth-form { padding-inline:16px; }
+  .auth-card { width:100%; }
+  .role-intro > div, .panel-head > div, .table-head > div { min-width:0; max-width:100%; }
+  .role-intro h1, .role-intro p, .network-member-main small { overflow-wrap:anywhere; }
+  .code-lookup form > div { flex-wrap:wrap; }
+  .code-lookup input, .code-lookup form button { min-width:0; max-width:100%; }
+  .tabs { max-width:100%; overflow-x:auto; }
+  .form-grid, .measure-field, .input-row { min-width:0; }
+  input, select, textarea { max-width:100%; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mobile-tools, .network-count-card, .network-member-row { transition:none; }
 }
