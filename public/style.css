@@ -5356,3 +5356,50 @@ html, body { max-width: 100%; overflow-x: hidden; }
 @media (prefers-reduced-motion: reduce) {
   .mobile-tools, .network-count-card, .network-member-row { transition:none; }
 }
+
+/* Crop entry: consistent fields and a clear, touch-friendly expense section. */
+.crop-dialog {
+  width: min(760px, calc(100vw - 32px));
+  max-width: calc(100vw - 32px);
+  max-height: min(90dvh, 850px);
+  padding: clamp(20px, 3vw, 32px);
+  border: 1px solid #d3e7d8;
+  border-radius: 22px;
+  background: #fff;
+  scrollbar-color: #a8c7b0 transparent;
+}
+.crop-dialog > h2 { color: #073d29; font-size: clamp(21px, 2.5vw, 25px); letter-spacing: -.03em; }
+.crop-dialog > p { margin: 8px 0 0; line-height: 1.5; color: #587163; }
+.crop-dialog .form-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px 18px; margin: 22px 0 0; align-items: start; }
+.crop-dialog .form-grid > label,
+.crop-dialog .measure-field > label { display: block; min-width: 0; padding: 0; border: 0; border-radius: 0; background: transparent; color: #214b36; font-size: 12px; font-weight: 700; }
+.crop-dialog label:focus-within { box-shadow: none; }
+.crop-dialog label input, .crop-dialog label select { width: 100%; min-width: 0; min-height: 46px; margin-top: 7px; border: 1px solid #cbded0; border-radius: 10px; background: #fbfdfb; font-size: 14px; }
+.crop-dialog label input:focus, .crop-dialog label select:focus { border-color: #13834b; outline: 3px solid rgba(19,131,75,.15); outline-offset: 0; background: #fff; }
+.crop-dialog .crop-date-field small { margin-top: 6px; color: #627d6b; line-height: 1.4; }
+.crop-dialog .measure-field { grid-template-columns: minmax(0, 1fr) minmax(108px, .65fr); gap: 10px; align-items: start; }
+.crop-dialog .form-grid > .wide { margin-top: 3px; padding: 20px; border: 1px solid #dcecdf; border-radius: 16px; background: #f5faf5; }
+.crop-dialog .wide h3 { margin: 0; color: #073d29; font-size: 16px; }
+.crop-dialog .wide > p:not(.input-total) { margin: 6px 0 12px; line-height: 1.5; }
+.crop-dialog .input-row { grid-template-columns: minmax(110px, 1.5fr) minmax(65px, .7fr) minmax(65px, .7fr) minmax(95px, 1fr) minmax(135px, 1.2fr) 44px; gap: 8px; padding: 12px 0; align-items: end; }
+.crop-dialog .input-row label { min-width: 0; padding: 0; border: 0; background: transparent; color: #325842; font-size: 11px; font-weight: 700; }
+.crop-dialog .input-row input { min-height: 44px; padding-inline: 9px; font-size: 13px; }
+.crop-dialog .remove-input { width: 44px; height: 44px; cursor: pointer; }
+.crop-dialog #addinput { min-height: 44px; margin-top: 12px; border-color: #b9d9c0; color: #086238; background: #fff; }
+.crop-dialog .input-total { margin: 12px 0 0; padding: 12px 14px; border-radius: 10px; background: #e1f3e5; color: #075b33; }
+.crop-dialog .actions { margin-top: 20px; }
+.crop-dialog .actions button { min-height: 44px; }
+@media (max-width: 700px) {
+  .crop-dialog .input-row { grid-template-columns: repeat(2, minmax(0, 1fr)); padding: 14px; margin: 10px 0; border: 1px solid #dce9df; border-radius: 12px; background: #fff; }
+  .crop-dialog .input-row label:first-child { grid-column: 1 / -1; }
+  .crop-dialog .remove-input { align-self: end; }
+}
+@media (max-width: 520px) {
+  .crop-dialog { width: calc(100vw - 20px); max-width: calc(100vw - 20px); max-height: calc(100dvh - 20px); padding: 20px 16px; border-radius: 18px; }
+  .crop-dialog .form-grid { grid-template-columns: minmax(0, 1fr); gap: 15px; }
+  .crop-dialog .form-grid > .wide { grid-column: 1; padding: 15px; }
+  .crop-dialog .measure-field { grid-template-columns: minmax(0, 1fr) minmax(100px, .7fr); }
+  .crop-dialog .actions { display: grid; grid-template-columns: 1fr 1.4fr; gap: 10px; }
+  .crop-dialog .actions button { width: 100%; }
+  .crop-dialog label input, .crop-dialog label select { font-size: 16px; }
+}
