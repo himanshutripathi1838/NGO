@@ -533,6 +533,8 @@ input[readonly] {
 .roller-word {
   display: block;
   height: 1.18em;
+  flex: 0 0 1.18em;
+  overflow: hidden;
   line-height: 1.18em;
   white-space: nowrap;
   font-weight: 800;
