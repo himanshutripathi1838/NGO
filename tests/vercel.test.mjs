@@ -14,9 +14,9 @@ test('Vercel Turso handler supports setup, login and hierarchy',async()=>{
  assert.equal((await call('status')).setupRequired,true);
  let setup=await call('setup','POST',{name:'Agridoot Cloud',phone:'9111111111',password:'654321'});assert.equal(setup.status,201);
  assert.equal((await call('state')).nodes.length,1);
- let ngo=await call('members','POST',{name:'Cloud NGO',phone:'9222222222'});assert.equal(ngo.status,201);
+ let ngo=await call('members','POST',{name:'Cloud NGO',phone:'9222222222',contactName:'Riya Singh',email:'riya@example.org'});assert.equal(ngo.status,201);
  let otherCookie=cookie,otherCsrf=csrf;cookie='';csrf='';
- let activated=await call('activate','POST',{token:ngo.activationToken,password:'123456'});assert.equal(activated.status,200);assert.equal(activated.user.role,1);
+ let activated=await call('activate','POST',{token:ngo.activationToken,password:'123456'});assert.equal(activated.status,200);assert.equal(activated.user.role,1);assert.equal(activated.user.email,'riya@example.org');assert.equal(activated.user.contactName,'Riya Singh');
  assert.equal((await call('state')).nodes.length,1);
  cookie='';csrf='';assert.equal((await call('login','POST',{login:ngo.member.code.toLowerCase(),password:'123456'})).status,200);
  cookie=otherCookie;csrf=otherCsrf;assert.equal((await call('state')).nodes.length,2);

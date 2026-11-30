@@ -1,3 +1,4 @@
+import {ngoContact} from '../lib/ngo-contact.mjs';
 import {memberRole} from '../lib/member-role.mjs';
 import {createClient} from '@libsql/client';
 import {randomBytes,randomUUID,scrypt,timingSafeEqual,createHash} from 'node:crypto';
@@ -35,14 +36,21 @@ function init(){return initialized??=(async()=>{await database().batch([
  'CREATE TABLE IF NOT EXISTS inputs(id TEXT PRIMARY KEY,crop_id TEXT NOT NULL REFERENCES crops(id) ON DELETE CASCADE,item TEXT NOT NULL,quantity REAL,unit TEXT,amount_paise INTEGER NOT NULL CHECK(amount_paise>=0),date TEXT NOT NULL)','CREATE INDEX IF NOT EXISTS input_crop ON inputs(crop_id)',
  "CREATE TABLE IF NOT EXISTS audit(id INTEGER PRIMARY KEY AUTOINCREMENT,actor_id TEXT REFERENCES accounts(id),action TEXT NOT NULL,record_id TEXT NOT NULL,details TEXT NOT NULL DEFAULT '{}',at INTEGER NOT NULL)",
  'CREATE TABLE IF NOT EXISTS rate_limits(key TEXT PRIMARY KEY,count INTEGER NOT NULL,until INTEGER NOT NULL)'
- ],'write')})()}
-const publicAccount=a=>({id:a.id,parent:a.parent_id,role:a.role,name:a.name,phone:a.phone,code:a.code,active:!!a.active,activated:!!a.password_hash,version:a.version});
+ ],'write');
+ const columns=await all('PRAGMA table_info(accounts)');
+ for(const name of ['contact_name','email']){
+  if(columns.some(column=>column.name===name)) continue;
+  try{await run('ALTER TABLE accounts ADD COLUMN '+name+' TEXT')}
+  catch(error){if(!(await all('PRAGMA table_info(accounts)')).some(column=>column.name===name))throw error}
+ }
+ })()}
+const publicAccount=a=>({id:a.id,parent:a.parent_id,role:a.role,name:a.name,phone:a.phone,...(a.role===1?{contactName:a.contact_name,email:a.email}:{}),code:a.code,active:!!a.active,activated:!!a.password_hash,version:a.version});
 async function account(id){return q('SELECT * FROM accounts WHERE id=?',id)}
 async function subtree(id){return all('WITH RECURSIVE tree(id) AS (SELECT id FROM accounts WHERE id=? UNION ALL SELECT a.id FROM accounts a JOIN tree t ON a.parent_id=t.id) SELECT a.* FROM accounts a JOIN tree t ON a.id=t.id ORDER BY a.created_at,a.name',id)}
 async function enabled(id){let a=await account(id);while(a){if(!a.active)return false;a=a.parent_id?await account(a.parent_id):null}return true}
 async function audit(actor,action,id,details={}){await run('INSERT INTO audit(actor_id,action,record_id,details,at) VALUES(?,?,?,?,?)',actor,action,id,JSON.stringify(details),Date.now())}
 async function invitation(id){await run('DELETE FROM invitations WHERE account_id=?',id);let raw=token();await run('INSERT INTO invitations VALUES(?,?,?)',digest(raw),id,Date.now()+48*3600e3);return raw}
-async function createAccount(data,parent,role,passwordHash=null){let id=randomUUID(),name=text(data.name,'Name',2),number=phone(data.phone);if(await q('SELECT id FROM accounts WHERE phone=?',number))fail(409,'This mobile number already has an account.');let code=roles[role].toUpperCase()+'-'+randomBytes(6).toString('hex').toUpperCase();await run('INSERT INTO accounts(id,parent_id,role,name,phone,code,password_hash,created_at) VALUES(?,?,?,?,?,?,?,?)',id,parent,role,name,number,code,passwordHash,Date.now());return account(id)}
+async function createAccount(data,parent,role,passwordHash=null){let id=randomUUID(),name=text(data.name,'Name',2),number=phone(data.phone);if(await q('SELECT id FROM accounts WHERE phone=?',number))fail(409,'This mobile number already has an account.');const {contactName,email}=ngoContact(role,data);let code=roles[role].toUpperCase()+'-'+randomBytes(6).toString('hex').toUpperCase();await run('INSERT INTO accounts(id,parent_id,role,name,phone,code,password_hash,contact_name,email,created_at) VALUES(?,?,?,?,?,?,?,?,?,?)',id,parent,role,name,number,code,passwordHash,contactName,email,Date.now());return account(id)}
 async function body(req){let d=req.body;if(typeof d==='string')try{d=JSON.parse(d)}catch{fail(400,'Invalid request body.')}if(!d||typeof d!=='object'||Array.isArray(d))fail(400,'Invalid request body.');return d}
 function cookies(req){return Object.fromEntries((req.headers.cookie||'').split(';').map(s=>s.trim().split('='))) }
 async function auth(req){let raw=cookies(req).agridoot_session,s=raw?await q('SELECT * FROM sessions WHERE hash=? AND expires>?',digest(raw),Date.now()):null;if(!s)fail(401,'Please sign in.');let a=await account(s.account_id);if(!a||!await enabled(a.id))fail(401,'This account or its organization is inactive.');return{a,s}}
