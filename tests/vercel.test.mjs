@@ -20,6 +20,18 @@ test('Vercel Turso handler supports setup, login and hierarchy',async()=>{
  assert.equal((await call('state')).nodes.length,1);
  cookie='';csrf='';assert.equal((await call('login','POST',{login:ngo.member.code.toLowerCase(),password:'123456'})).status,200);
  cookie=otherCookie;csrf=otherCsrf;assert.equal((await call('state')).nodes.length,2);
+ cookie='';csrf='';
+ await call('login','POST',{login:ngo.member.code,password:'123456'});
+ const fpo=await call('members','POST',{name:'Cloud FPO',phone:'9333333333'});
+ assert.equal(fpo.status,201);
+ await call('activate','POST',{token:fpo.activationToken,password:'123456'});
+ for(const [accountType,phone,role] of [['crp','9444444444',3],['farmer','9555555555',4]]){
+  const result=await call('members','POST',{name:'Cloud '+accountType,phone,accountType});
+  assert.equal(result.status,201);
+  assert.equal(result.member.role,role);
+  assert.equal(result.member.parent,fpo.member.id);
+ }
+
 });
 
 test('standalone cloud server serves the site and API',async()=>{

@@ -17,6 +17,31 @@ test('Agridoot real-account workflow and authorization',async t=>{
  await t.test('mobile number is unique while duplicate names are allowed',async()=>{assert.equal((await admin.call('members','POST',{name:'Different name',phone:'9000000001'})).status,409);let sameName=await admin.call('members','POST',{name:'Smridhi',phone:'9000000098'});assert.equal(sameName.status,201);assert.equal((await admin.call('members/'+sameName.member.id,'DELETE',{})).status,200)});
  await t.test('account and crop data never crosses sibling branches',async()=>{let ns=await ngo.call('state');assert.ok(!ns.nodes.some(n=>n.id===otherNgo.user.id));let fs=await fpo.call('state');assert.ok(!fs.nodes.some(n=>n.id===otherFpo.user.id));let cs=await crp.call('state');assert.ok(!cs.nodes.some(n=>n.id===otherFarmer.user.id));assert.equal((await farmer.call('state')).nodes.length,1);assert.equal((await otherFpo.call('members/'+crp.user.id+'/invite','POST',{})).status,403)});
  let data={crop:'Wheat',season:'Rabi',year:2026,area:2,area_unit:'acre',output:null,output_unit:'quintal',inputs:[{item:'Seeds',quantity:20,unit:'kg',amount:2000.25,date:'2026-10-13'},{item:'Fertilizer',quantity:1,unit:'bag',amount:1500,date:'2026-10-13'}]};
+ await t.test('FPO can mix direct farmers with CRP branches',async()=>{
+  const details={name:'Direct Farmer',phone:'9000000083',accountType:'farmer'};
+  assert.equal((await ngo.call('members','POST',details)).status,400);
+  assert.equal((await fpo.call('members','POST',{...details,accountType:'ngo'})).status,400);
+  const added=await fpo.call('members','POST',details);
+  assert.equal(added.status,201);
+  assert.equal(added.member.parent,fpo.user.id);
+  assert.match(added.member.code,/^FARMER-/);
+  const direct=client();
+  assert.equal((await direct.call('activate','POST',{token:added.activationToken,password})).user.role,4);
+  const saved=await direct.call('crops','POST',data);
+  assert.equal(saved.status,201);
+  for(const parent of [admin,ngo,fpo]){
+   const scope=await parent.call('state');
+   assert.ok(scope.nodes.some(n=>n.id===farmer.user.id));
+   assert.equal(scope.nodes.filter(n=>n.id===added.member.id).length,1);
+   assert.equal(scope.crops.filter(c=>c.id===saved.record.id).length,1);
+  }
+  for(const outside of [crp,otherCrp,otherFpo,otherNgo]){
+   const scope=await outside.call('state');
+   assert.ok(!scope.nodes.some(n=>n.id===added.member.id));
+   assert.ok(!scope.crops.some(c=>c.id===saved.record.id));
+  }
+  assert.equal((await fpo.call('members/'+added.member.id,'DELETE',{})).status,200);
+ });
  await t.test('farmer writes itemized crops; parent reads, sibling denied',async()=>{let r=await farmer.call('crops','POST',data);assert.equal(r.status,201);record=r.record;assert.equal(record.output,null);assert.equal(record.inputs.reduce((s,i)=>s+i.amount,0),3500.25);for(let c of [crp,fpo,ngo,admin])assert.equal((await c.call('crops/'+record.id)).status,200);for(let c of [otherFarmer,otherCrp,otherFpo,otherNgo]){assert.equal((await c.call('crops/'+record.id)).status,404);assert.equal((await c.call('crops/'+record.id,'PATCH',{...data,version:1})).status,403)}assert.equal((await ngo.call('crops/'+record.id,'PATCH',{...data,version:1})).status,403)});
  await t.test('assigned CRP can edit; stale versions and invalid values rejected',async()=>{let r=await crp.call('crops/'+record.id,'PATCH',{...data,output:40,version:1});assert.equal(r.status,200);assert.equal(r.record.version,2);assert.equal((await farmer.call('crops/'+record.id,'PATCH',{...data,version:1})).status,409);assert.equal((await farmer.call('crops','POST',{...data,area:-1})).status,400);assert.equal((await farmer.call('crops','POST',{...data,inputs:[{...data.inputs[0],amount:-5}]})).status,400);assert.equal((await farmer.call('crops','POST',{...data,farmer_id:otherFarmer.user.id})).status,403);assert.equal((await farmer.call('crops','POST',{...data,inputs:[{...data.inputs[0],date:'2026-02-30'}]})).status,400);let totals=await ngo.call('state');assert.equal(totals.crops.length,1);assert.equal(totals.crops[0].output,40);assert.equal(totals.crops[0].inputs.reduce((s,i)=>s+i.amount,0),3500.25)});
  await t.test('farmer registration uses only active CRP codes; no role escalation',async()=>{let c=client(),r=await c.call('register','POST',{name:'Self registered',phone:'9000000009',referral:crp.user.code,password,role:0});assert.equal(r.status,201);assert.equal(r.user.role,4);assert.equal(r.user.parent,crp.user.id);assert.equal((await c.call('register','POST',{name:'Wrong code',phone:'9000000010',referral:fpo.user.code,password})).status,400);assert.equal((await c.call('register','POST',{name:'Duplicate',phone:'9000000009',referral:crp.user.code,password})).status,409)});
