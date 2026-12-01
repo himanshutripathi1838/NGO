@@ -5359,13 +5359,17 @@ html, body { max-width: 100%; overflow-x: hidden; }
   .mobile-tools, .network-count-card, .network-member-row { transition:none; }
 }
 
-/* Crop entry: consistent fields and a clear, touch-friendly expense section. */
-html:has(.crop-dialog[open]),
-body:has(.crop-dialog[open]) {
+/* Keep wheel and touch scrolling inside the open dialog. */
+html:has(dialog[open]),
+body:has(dialog[open]) {
   overflow-y: hidden;
 }
-.crop-dialog {
+dialog[open] {
   overscroll-behavior-y: contain;
+}
+
+/* Crop entry: consistent fields and a clear, touch-friendly expense section. */
+.crop-dialog {
   width: min(760px, calc(100vw - 32px));
   max-width: calc(100vw - 32px);
   max-height: min(90dvh, 850px);
