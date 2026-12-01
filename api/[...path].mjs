@@ -1,3 +1,4 @@
+import {otpTable,memberEmailVerification} from '../lib/member-email.mjs';
 import {accountDetails} from '../lib/account-details.mjs';
 import {memberRole} from '../lib/member-role.mjs';
 import {createClient} from '@libsql/client';
@@ -26,7 +27,7 @@ async function q(sql,...args){return rows(await database().execute({sql,args}))[
 async function all(sql,...args){return rows(await database().execute({sql,args}))}
 async function run(sql,...args){let r=await database().execute({sql,args});return{changes:Number(r.rowsAffected)}}
 let initialized;
-function init(){return initialized??=(async()=>{await database().batch([
+function init(){return initialized??=(async()=>{await database().batch([otpTable,
  'CREATE TABLE IF NOT EXISTS accounts(id TEXT PRIMARY KEY,parent_id TEXT REFERENCES accounts(id),role INTEGER NOT NULL CHECK(role BETWEEN 0 AND 4),name TEXT NOT NULL,phone TEXT NOT NULL UNIQUE,code TEXT NOT NULL UNIQUE,password_hash TEXT,active INTEGER NOT NULL DEFAULT 1 CHECK(active IN(0,1)),version INTEGER NOT NULL DEFAULT 1,created_at INTEGER NOT NULL)',
  'CREATE UNIQUE INDEX IF NOT EXISTS one_root ON accounts(role) WHERE role=0','CREATE INDEX IF NOT EXISTS account_parent ON accounts(parent_id)',
  'CREATE TABLE IF NOT EXISTS sessions(hash TEXT PRIMARY KEY,account_id TEXT NOT NULL REFERENCES accounts(id),csrf TEXT NOT NULL,expires INTEGER NOT NULL)','CREATE INDEX IF NOT EXISTS session_account ON sessions(account_id)',
@@ -69,7 +70,16 @@ export default async function handler(req,res){try{await init();let path='/api/'
  if(!path.startsWith('/api/'))fail(404,'Endpoint not found.');let {a,s}=await auth(req);if(write&&req.headers['x-csrf-token']!==s.csrf)fail(403,'Session verification failed. Reload and try again.');
  if(path==='/api/logout'&&req.method==='POST'){await run('DELETE FROM sessions WHERE hash=?',s.hash);res.setHeader('Set-Cookie','agridoot_session=; HttpOnly; Secure; SameSite=Strict; Path=/; Max-Age=0');return send(res,200,{ok:true})}
  if(path==='/api/state'&&req.method==='GET'){let members=await subtree(a.id),cropIds=await all('WITH RECURSIVE tree(id) AS (SELECT id FROM accounts WHERE id=? UNION ALL SELECT x.id FROM accounts x JOIN tree t ON x.parent_id=t.id) SELECT c.id FROM crops c JOIN tree t ON c.farmer_id=t.id ORDER BY c.year DESC,c.updated_at DESC',a.id),crops=[];for(let c of cropIds)crops.push(await getCrop(c.id));let logs=await all('SELECT actor_id,action,record_id,at FROM audit WHERE actor_id IN (WITH RECURSIVE tree(id) AS (SELECT id FROM accounts WHERE id=? UNION ALL SELECT x.id FROM accounts x JOIN tree t ON x.parent_id=t.id) SELECT id FROM tree) ORDER BY id DESC LIMIT 15',a.id);return send(res,200,{user:publicAccount(a),csrf:s.csrf,nodes:members.map(publicAccount),crops,logs,updatedAt:Date.now()})}
- if(path==='/api/members'&&req.method==='POST'){if(a.role>=4)fail(403,'Farmers cannot add accounts.');let d=await body(req);let child=await createAccount(d,a.id,memberRole(a.role,d.accountType)),raw=await invitation(child.id);await audit(a.id,'member_added',child.id);return send(res,201,{member:publicAccount(child),activationToken:raw})}
+ if((path==='/api/members'||path==='/api/members/email-code')&&req.method==='POST'){
+    if(a.role>=4)fail(403,'Farmers cannot add accounts.');
+    const d=await body(req),role=memberRole(a.role,d.accountType),requestCode=path.endsWith('/email-code');
+    text(d.name,'Name',2);
+    const number=phone(d.phone);
+    if(await q('SELECT id FROM accounts WHERE phone=?',number))fail(409,'This mobile number already has an account.');
+    const {email}=accountDetails(role,d);
+    const sent=await memberEmailVerification({requestCode,data:d,parent:a.id,role,email,run,limit,now:Date.now()});
+    if(requestCode)return send(res,200,sent);
+    let child=await createAccount(d,a.id,role),raw=await invitation(child.id);await audit(a.id,'member_added',child.id);return send(res,201,{member:publicAccount(child),activationToken:raw})}
  let m=path.match(/^\/api\/members\/([^/]+)$/);if(m&&req.method==='DELETE'){let child=await account(m[1]);if(!child||child.parent_id!==a.id)fail(403,'Only the direct parent can delete this account.');let branch=await subtree(child.id),ids=branch.map(n=>n.id),summary={account:child.name,role:roles[child.role],members:branch.length};for(let id of ids){await run('DELETE FROM sessions WHERE account_id=?',id);await run('DELETE FROM invitations WHERE account_id=?',id);await run('DELETE FROM crops WHERE farmer_id=?',id);await run('DELETE FROM audit WHERE actor_id=?',id)}for(let n of [...branch].sort((x,y)=>y.role-x.role))await run('DELETE FROM accounts WHERE id=?',n.id);await audit(a.id,'member_deleted',child.id,summary);return send(res,200,{ok:true,deleted:summary})}
  m=path.match(/^\/api\/members\/([^/]+)\/(status|invite)$/);if(m&&req.method==='POST'){let child=await account(m[1]);if(!child||child.parent_id!==a.id)fail(403,'Only the direct parent can manage this account.');let d=await body(req);if(m[2]==='invite'){await run('DELETE FROM sessions WHERE account_id=?',child.id);await run('UPDATE accounts SET password_hash=NULL WHERE id=?',child.id);let raw=await invitation(child.id);await audit(a.id,'activation_reissued',child.id);return send(res,200,{activationToken:raw,member:publicAccount(await account(child.id))})}if(typeof d.active!=='boolean')fail(400,'Active must be true or false.');await run('UPDATE accounts SET active=?,version=version+1 WHERE id=?',d.active?1:0,child.id);if(!d.active)for(let n of await subtree(child.id))await run('DELETE FROM sessions WHERE account_id=?',n.id);await audit(a.id,d.active?'member_enabled':'member_disabled',child.id);return send(res,200,{ok:true})}
  if(path==='/api/profile'&&req.method==='PATCH'){let d=await body(req),name=text(d.name,'Name',2),number=phone(d.phone);if(number!==a.phone)fail(403,'Login mobile number cannot be changed from the profile page.');let r=await run('UPDATE accounts SET name=?,version=version+1 WHERE id=? AND version=?',name,a.id,Number(d.version));if(!r.changes)fail(409,'Profile changed. Refresh before editing.');await audit(a.id,'profile_updated',a.id);return send(res,200,{ok:true})}

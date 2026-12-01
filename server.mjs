@@ -1,3 +1,4 @@
+import {otpTable,memberEmailVerification} from './lib/member-email.mjs';
 import {accountDetails} from './lib/account-details.mjs';
 import {memberRole} from './lib/member-role.mjs';
 import http from 'node:http';
@@ -22,7 +23,7 @@ async function verify(p,h){if(typeof p!=='string'||p.length>128||typeof h!=='str
 
 export function createApp({dbPath=join(ROOT,'data','agridoot.sqlite'),port=5180,host='127.0.0.1',clock=()=>Date.now()}={}){
  if(dbPath!==':memory:')mkdirSync(dirname(dbPath),{recursive:true});
- const db=new DatabaseSync(dbPath);db.exec(`PRAGMA foreign_keys=ON; PRAGMA journal_mode=WAL; PRAGMA busy_timeout=5000;
+ const db=new DatabaseSync(dbPath);db.exec(`PRAGMA foreign_keys=ON; ${otpTable}; PRAGMA journal_mode=WAL; PRAGMA busy_timeout=5000;
  CREATE TABLE IF NOT EXISTS accounts(id TEXT PRIMARY KEY,parent_id TEXT REFERENCES accounts(id),role INTEGER NOT NULL CHECK(role BETWEEN 0 AND 4),name TEXT NOT NULL,phone TEXT NOT NULL UNIQUE,code TEXT NOT NULL UNIQUE,password_hash TEXT,active INTEGER NOT NULL DEFAULT 1 CHECK(active IN(0,1)),version INTEGER NOT NULL DEFAULT 1,created_at INTEGER NOT NULL);
  CREATE UNIQUE INDEX IF NOT EXISTS one_root ON accounts(role) WHERE role=0;
  CREATE INDEX IF NOT EXISTS account_parent ON accounts(parent_id);
@@ -74,7 +75,16 @@ export function createApp({dbPath=join(ROOT,'data','agridoot.sqlite'),port=5180,
    const {a,s}=auth(req);if(write&&req.headers['x-csrf-token']!==s.csrf)fail(403,'Session verification failed. Reload and try again.');
    if(path==='/api/logout'&&req.method==='POST'){run('DELETE FROM sessions WHERE hash=?',s.hash);res.setHeader('Set-Cookie','agridoot_session=; HttpOnly; SameSite=Strict; Path=/; Max-Age=0');return json(res,200,{ok:true})}
    if(path==='/api/state'&&req.method==='GET'){let members=subtree(a.id),ids=new Set(members.map(m=>m.id));let crops=all('WITH RECURSIVE tree(id) AS (SELECT id FROM accounts WHERE id=? UNION ALL SELECT a.id FROM accounts a JOIN tree t ON a.parent_id=t.id) SELECT c.id FROM crops c JOIN tree t ON c.farmer_id=t.id ORDER BY c.year DESC,c.updated_at DESC',a.id).map(c=>getCrop(c.id));let logs=all('SELECT actor_id,action,record_id,at FROM audit WHERE actor_id IN (WITH RECURSIVE tree(id) AS (SELECT id FROM accounts WHERE id=? UNION ALL SELECT a.id FROM accounts a JOIN tree t ON a.parent_id=t.id) SELECT id FROM tree) ORDER BY id DESC LIMIT 15',a.id);return json(res,200,{user:publicAccount(a),csrf:s.csrf,nodes:members.map(publicAccount),crops,logs,updatedAt:clock()})}
-   if(path==='/api/members'&&req.method==='POST'){if(a.role>=4)fail(403,'Farmers cannot add accounts.');let d=await body(req);let result=tx(()=>{let child=createAccount(d,a.id,memberRole(a.role,d.accountType));let raw=invitation(child.id);audit(a.id,'member_added',child.id);return{member:publicAccount(child),activationToken:raw}});return json(res,201,result)}
+   if((path==='/api/members'||path==='/api/members/email-code')&&req.method==='POST'){
+    if(a.role>=4)fail(403,'Farmers cannot add accounts.');
+    const d=await body(req),role=memberRole(a.role,d.accountType),requestCode=path.endsWith('/email-code');
+    text(d.name,'Name',2);
+    const number=phone(d.phone);
+    if(await q('SELECT id FROM accounts WHERE phone=?',number))fail(409,'This mobile number already has an account.');
+    const {email}=accountDetails(role,d);
+    const sent=await memberEmailVerification({requestCode,data:d,parent:a.id,role,email,run,limit,now:clock()});
+    if(requestCode)return json(res,200,sent);
+    let result=tx(()=>{let child=createAccount(d,a.id,role);let raw=invitation(child.id);audit(a.id,'member_added',child.id);return{member:publicAccount(child),activationToken:raw}});return json(res,201,result)}
    let deleteMatch=path.match(/^\/api\/members\/([^/]+)$/);
    if(deleteMatch&&req.method==='DELETE'){let child=account(deleteMatch[1]);if(!child||child.parent_id!==a.id)fail(403,'Only the direct parent can delete this account.');let branch=subtree(child.id),ids=branch.map(n=>n.id),summary={account:child.name,role:roles[child.role],members:branch.length};tx(()=>{for(let id of ids)run('DELETE FROM sessions WHERE account_id=?',id);for(let id of ids)run('DELETE FROM invitations WHERE account_id=?',id);for(let id of ids)run('DELETE FROM crops WHERE farmer_id=?',id);for(let id of ids)run('DELETE FROM audit WHERE actor_id=?',id);for(let n of [...branch].sort((x,y)=>y.role-x.role))run('DELETE FROM accounts WHERE id=?',n.id);audit(a.id,'member_deleted',child.id,summary)});return json(res,200,{ok:true,deleted:summary})}
    let match=path.match(/^\/api\/members\/([^/]+)\/(status|invite)$/);

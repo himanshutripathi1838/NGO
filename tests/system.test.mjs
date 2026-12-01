@@ -1,3 +1,5 @@
+import {testMailbox,withEmailCode} from './mailbox.mjs';
+const inbox=testMailbox();
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { mkdtempSync,rmSync } from 'node:fs';
@@ -10,7 +12,7 @@ test('Agridoot real-account workflow and authorization',async t=>{
  const password='Test-only-password-2026!';
  function client(){return{cookie:'',csrf:'',async call(path,method='GET',data,headers={}){let r=await fetch(origin+'/api/'+path,{method,headers:{Origin:origin,'Content-Type':'application/json',Cookie:this.cookie,'X-CSRF-Token':this.csrf,...headers},...(data===undefined?{}:{body:JSON.stringify(data)})});let d=await r.json();let c=r.headers.get('set-cookie');if(c)this.cookie=c.split(';')[0];if(d.csrf)this.csrf=d.csrf;return{status:r.status,...d}}}}
  const admin=client(),anonymous=client();let ngo,otherNgo,fpo,otherFpo,crp,otherCrp,farmer,otherFarmer,record;
- async function child(parent,name,phone){let added=await parent.call('members','POST',{name,phone,...(parent.user?.role===3?{village:'Rampur'}:{contactName:'Riya Singh',email:'riya@example.org'}),role:0,parent:'forged'});assert.equal(added.status,201);let c=client(),activated=await c.call('activate','POST',{token:added.activationToken,password});assert.equal(activated.status,200);c.user=activated.user;c.activationToken=added.activationToken;return c}
+ async function child(parent,name,phone){let added=await parent.call('members','POST',await withEmailCode(parent.call.bind(parent),{name,phone,...(parent.user?.role===3?{village:'Rampur'}:{contactName:'Riya Singh',email:'riya@example.org'}),role:0,parent:'forged'},inbox));assert.equal(added.status,201);let c=client(),activated=await c.call('activate','POST',{token:added.activationToken,password});assert.equal(activated.status,200);c.user=activated.user;c.activationToken=added.activationToken;return c}
  try{
  await t.test('setup is one-time, anonymous access denied, CSRF enforced',async()=>{assert.equal((await anonymous.call('state')).status,401);let s=await admin.call('setup','POST',{name:'Agridoot',phone:'9000000000',password});assert.equal(s.status,201);assert.equal(s.user.role,0);assert.equal((await admin.call('setup','POST',{name:'Other',phone:'9000000001',password})).status,409);assert.equal((await admin.call('members','POST',{name:'Blocked',phone:'9000000002'},{'X-CSRF-Token':''})).status,403);assert.equal((await admin.call('members','POST',{name:'Blocked',phone:'9000000002'},{Origin:'http://evil.invalid'})).status,403)});
  await t.test('each direct parent creates only the next role and unique code',async()=>{ngo=await child(admin,'Smridhi','9000000001');otherNgo=await child(admin,'Other NGO','9000000002');fpo=await child(ngo,'Ramnagar','9000000003');otherFpo=await child(ngo,'Gangev','9000000004');crp=await child(fpo,'Suresh','9000000005');otherCrp=await child(fpo,'Ramesh','9000000006');farmer=await child(crp,'Rakesh','9000000007');otherFarmer=await child(otherCrp,'Rahul','9000000008');assert.deepEqual([ngo.user.role,fpo.user.role,crp.user.role,farmer.user.role],[1,2,3,4]);let s=await admin.call('state');assert.equal(new Set(s.nodes.map(n=>n.code)).size,s.nodes.length);assert.ok(s.nodes.every(n=>!('password_hash'in n)));assert.equal((await farmer.call('members','POST',{name:'Illegal',phone:'9000000099'})).status,403);assert.equal((await anonymous.call('activate','POST',{token:farmer.activationToken,password})).status,400)});
@@ -37,7 +39,32 @@ test('Agridoot real-account workflow and authorization',async t=>{
   assert.equal(fpo.user.email,'riya@example.org');
   assert.equal(crp.user.contactName,'Riya Singh');
  });
- await t.test('mobile number is unique while duplicate names are allowed',async()=>{assert.equal((await admin.call('members','POST',{name:'Different name',phone:'9000000001'})).status,409);let sameName=await admin.call('members','POST',{name:'Smridhi',phone:'9000000098',contactName:'Riya Singh',email:'riya@example.org'});assert.equal(sameName.status,201);assert.equal((await admin.call('members/'+sameName.member.id,'DELETE',{})).status,200)});
+ await t.test('email verification precedes account creation and binds recipient, expiry and attempts',async()=>{
+  const details={name:'Pending NGO',phone:'9000000071',contactName:'Test',email:'otp@example.org'};
+  const send=()=>admin.call('members/email-code','POST',details);
+  const create=extra=>admin.call('members','POST',{...details,...extra});
+  assert.equal((await create({})).status,400);
+  const first=await send();
+  assert.ok(first.challenge);
+  assert.equal((await send()).status,429);
+  const otp=inbox.get(details.email);
+  const proof={otp,challenge:first.challenge};
+  assert.equal((await create({...proof,email:'other@example.org'})).status,400);
+  for(let i=0;i<5;i++)assert.equal((await create({...proof,otp:otp==='000000'?'000001':'000000'})).status,400);
+  assert.equal((await create(proof)).status,400);
+  now+=61000;
+  const expired=await send();
+  now+=600001;
+  assert.equal((await create({otp:inbox.get(details.email),challenge:expired.challenge})).status,400);
+  assert.ok(!(await admin.call('state')).nodes.some(n=>n.phone===details.phone));
+  const last=await send();
+  const final={otp:inbox.get(details.email),challenge:last.challenge};
+  const created=await create(final);
+  assert.equal(created.status,201);
+  assert.equal((await admin.call('members/'+created.member.id,'DELETE',{})).status,200);
+  assert.equal((await create(final)).status,400);
+ });
+ await t.test('mobile number is unique while duplicate names are allowed',async()=>{assert.equal((await admin.call('members','POST',{name:'Different name',phone:'9000000001'})).status,409);let sameName=await admin.call('members','POST',await withEmailCode(admin.call.bind(admin),{name:'Smridhi',phone:'9000000098',contactName:'Riya Singh',email:'riya@example.org'},inbox));assert.equal(sameName.status,201);assert.equal((await admin.call('members/'+sameName.member.id,'DELETE',{})).status,200)});
  await t.test('account and crop data never crosses sibling branches',async()=>{let ns=await ngo.call('state');assert.ok(!ns.nodes.some(n=>n.id===otherNgo.user.id));let fs=await fpo.call('state');assert.ok(!fs.nodes.some(n=>n.id===otherFpo.user.id));let cs=await crp.call('state');assert.ok(!cs.nodes.some(n=>n.id===otherFarmer.user.id));assert.equal((await farmer.call('state')).nodes.length,1);assert.equal((await otherFpo.call('members/'+crp.user.id+'/invite','POST',{})).status,403)});
  let data={crop:'Wheat',season:'Rabi',year:2026,area:2,area_unit:'acre',output:null,output_unit:'quintal',inputs:[{item:'Seeds',quantity:20,unit:'kg',amount:2000.25,date:'2026-10-13'},{item:'Fertilizer',quantity:1,unit:'bag',amount:1500,date:'2026-10-13'}]};
  await t.test('FPO can mix direct farmers with CRP branches',async()=>{

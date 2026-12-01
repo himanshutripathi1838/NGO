@@ -51,15 +51,43 @@ async function action(key){try{if(key==='logout'){await api('logout','POST',{});
 function dialog(title,subtitle,fields,submit,saveLabel='Save changes'){let d=$('#dialog');if(!d){d=document.createElement('dialog');d.id='dialog';document.body.append(d)};d.innerHTML=`<h2>${esc(title)}</h2><p>${esc(subtitle)}</p><form id="entry"><div class="form-grid">${fields}</div><div class="form-error" id="formerror" role="alert"></div><div class="actions"><button class="secondary" type="button" id="cancel">Cancel</button>${submit?`<button class="primary" type="submit">${saveLabel}</button>`:''}</div></form>`;if(!d.open){if(typeof d.showModal==='function')d.showModal();else d.setAttribute('open','')}$('#cancel').onclick=()=>d.close();$('#entry').onsubmit=async e=>{e.preventDefault();let b=e.target.querySelector('[type=submit]');b.disabled=true;$('#formerror').textContent='';try{let result=await submit(Object.fromEntries(new FormData(e.target)));d.close();await refresh();if(result?.activationToken)showInvitation(result);else toast('Saved to database. Linked reports updated.')}catch(err){$('#formerror').textContent=err.message;b.disabled=false}};return d}
 const villageField='<label>Village name *<input name="village" required maxlength="100"></label>';
 function addMember(){
- const contactFields='<label>Contact person name *<input name="contactName" autocomplete="name" required maxlength="100"></label><label>Email address *<input name="email" type="email" autocomplete="email" required maxlength="254"></label>';
+ const contactFields='<label>Contact person name *<input name="contactName" autocomplete="name" required maxlength="100"></label><label>Email address *<input name="email" type="email" autocomplete="email" required maxlength="254"></label><div class="wide"><button type="button" class="secondary" data-email-code>Send email code</button><p role="status" data-email-status></p><label>Email verification code *<input name="otp" required inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6"></label><input type="hidden" name="challenge"></div>';
  const isFpo=state.user.role===2;
  const choice=isFpo?'<label>Account type *<select name="accountType" required><option value="">Choose account type</option><option value="crp">CRP</option><option value="farmer">Farmer (direct to FPO)</option></select></label>':'';
  const fields=isFpo?'':state.user.role===3?villageField:contactFields;
  const form=dialog(isFpo?'Add account':'Add '+types[state.user.role+1],'This account will be linked to '+state.user.name+'.',choice+'<label>Name / organization *<input name="name" required minlength="2" maxlength="100"><small>The same name may be used with a different mobile number.</small></label><label>Mobile number *<input name="phone" required inputmode="numeric" pattern="[0-9]{10}" maxlength="10"><small>Every account must have a unique 10-digit login mobile number.</small></label>'+fields,data=>api('members','POST',data),'Create account');
+ const entry=form.querySelector('form');
+ entry.addEventListener('input',event=>{
+  if(['email','phone','accountType'].includes(event.target.name)&&entry.elements.challenge){
+   entry.elements.challenge.value='';entry.elements.otp.value='';
+   entry.querySelector('[data-email-status]').textContent='';
+  }
+ });
+ entry.addEventListener('click',async event=>{
+  const button=event.target.closest('[data-email-code]');
+  if(!button)return;
+  for(const key of ['name','phone','contactName','email']){
+   if(!entry.elements[key].reportValidity())return;
+  }
+  button.disabled=true;
+  const data=Object.fromEntries(new FormData(entry));
+  const status=entry.querySelector('[data-email-status]');
+  try{
+   const result=await api('members/email-code','POST',data);
+   if(button.isConnected&&entry.elements.email.value===data.email&&entry.elements.phone.value===data.phone){
+    entry.elements.challenge.value=result.challenge;
+    entry.elements.otp.value='';entry.elements.otp.focus();
+    status.textContent='Code sent to '+data.email+'. Valid for 10 minutes.';
+    button.textContent='Resend email code';
+   }
+  }catch(err){status.textContent=err.message}
+  finally{button.disabled=false}
+ });
  if(isFpo){
   const select=form.querySelector('[name="accountType"]');
   select.onchange=()=>{
    const grid=form.querySelector('.form-grid');
+   grid.querySelector('[data-email-code]')?.parentElement.remove();
    grid.querySelectorAll('[name="contactName"],[name="email"],[name="village"]').forEach(input=>input.closest('label').remove());
    if(select.value)grid.insertAdjacentHTML('beforeend',select.value==='farmer'?villageField:contactFields);
   };
