@@ -1,4 +1,4 @@
-import {ngoContact} from './lib/ngo-contact.mjs';
+import {accountDetails} from './lib/account-details.mjs';
 import {memberRole} from './lib/member-role.mjs';
 import http from 'node:http';
 import { DatabaseSync } from 'node:sqlite';
@@ -39,20 +39,20 @@ export function createApp({dbPath=join(ROOT,'data','agridoot.sqlite'),port=5180,
  const tx=fn=>{db.exec('BEGIN IMMEDIATE');try{let r=fn();db.exec('COMMIT');return r}catch(e){db.exec('ROLLBACK');throw e}};
  tx(()=>{
   const columns=all('PRAGMA table_info(accounts)').map(column=>column.name);
-  for(const name of ['contact_name','email']){
+  for(const name of ['contact_name','email','village']){
    if(!columns.includes(name)) db.exec('ALTER TABLE accounts ADD COLUMN '+name+' TEXT');
   }
  });
  const audit=(a,action,id,details={})=>run('INSERT INTO audit(actor_id,action,record_id,details,at) VALUES(?,?,?,?,?)',a,action,id,JSON.stringify(details),clock());
  const account=id=>q('SELECT * FROM accounts WHERE id=?',id);
- const publicAccount=a=>({id:a.id,parent:a.parent_id,role:a.role,name:a.name,phone:a.phone,...(a.role===1?{contactName:a.contact_name,email:a.email}:{}),code:a.code,active:!!a.active,activated:!!a.password_hash,version:a.version});
+ const publicAccount=a=>({id:a.id,parent:a.parent_id,role:a.role,name:a.name,phone:a.phone,...(a.role===4?{village:a.village}:a.role>0?{contactName:a.contact_name,email:a.email}:{}),code:a.code,active:!!a.active,activated:!!a.password_hash,version:a.version});
  const subtree=id=>all('WITH RECURSIVE tree(id) AS (SELECT id FROM accounts WHERE id=? UNION ALL SELECT a.id FROM accounts a JOIN tree t ON a.parent_id=t.id) SELECT a.* FROM accounts a JOIN tree t ON a.id=t.id ORDER BY a.created_at,a.name',id);
  const within=(a,id)=>subtree(a.id).some(n=>n.id===id);
  const enabled=id=>{let a=account(id);while(a){if(!a.active)return false;a=a.parent_id?account(a.parent_id):null}return true};
  const rates=new Map();
  function limit(key,max=12){let now=clock(),r=rates.get(key);if(!r||r.until<now)r={count:0,until:now+15*60e3};r.count++;rates.set(key,r);if(rates.size>5000)for(let[k,v]of rates)if(v.until<now)rates.delete(k);if(r.count>max)fail(429,'Too many attempts. Please try again in 15 minutes.')}
  function invitation(id){run('DELETE FROM invitations WHERE account_id=?',id);let raw=token();run('INSERT INTO invitations VALUES(?,?,?)',digest(raw),id,clock()+48*3600e3);return raw}
- function createAccount(data,parent,role,passwordHash=null){let id=randomUUID(),name=text(data.name,'Name',2),number=phone(data.phone);if(q('SELECT id FROM accounts WHERE phone=?',number))fail(409,'This mobile number already has an account.');const {contactName,email}=ngoContact(role,data);let code=roles[role].toUpperCase()+'-'+randomBytes(6).toString('hex').toUpperCase();run('INSERT INTO accounts(id,parent_id,role,name,phone,code,password_hash,contact_name,email,created_at) VALUES(?,?,?,?,?,?,?,?,?,?)',id,parent,role,name,number,code,passwordHash,contactName,email,clock());return account(id)}
+ function createAccount(data,parent,role,passwordHash=null){let id=randomUUID(),name=text(data.name,'Name',2),number=phone(data.phone);if(q('SELECT id FROM accounts WHERE phone=?',number))fail(409,'This mobile number already has an account.');const {contactName,email,village}=accountDetails(role,data);let code=roles[role].toUpperCase()+'-'+randomBytes(6).toString('hex').toUpperCase();run('INSERT INTO accounts(id,parent_id,role,name,phone,code,password_hash,contact_name,email,village,created_at) VALUES(?,?,?,?,?,?,?,?,?,?,?)',id,parent,role,name,number,code,passwordHash,contactName,email,village,clock());return account(id)}
  function session(res,id){let raw=token(),csrf=token();run('DELETE FROM sessions WHERE expires<?',clock());run('INSERT INTO sessions VALUES(?,?,?,?)',digest(raw),id,csrf,clock()+8*3600e3);res.setHeader('Set-Cookie',`agridoot_session=${raw}; HttpOnly; SameSite=Strict; Path=/; Max-Age=28800`);return csrf}
  function auth(req){let raw=(req.headers.cookie||'').split(';').map(s=>s.trim()).find(s=>s.startsWith('agridoot_session='))?.slice(17);let s=raw?q('SELECT * FROM sessions WHERE hash=? AND expires>?',digest(raw),clock()):null;if(!s)fail(401,'Please sign in.');let a=account(s.account_id);if(!a||!enabled(a.id))fail(401,'This account or its organization is inactive.');return {a,s}}
  async function body(req){let chunks=[],size=0;for await(const c of req){size+=c.length;if(size>65536)fail(413,'Request is too large.');chunks.push(c)}try{let d=JSON.parse(Buffer.concat(chunks).toString());if(!d||typeof d!=='object'||Array.isArray(d))throw Error();return d}catch{fail(400,'Invalid request body.')}}

@@ -22,13 +22,14 @@ test('Vercel Turso handler supports setup, login and hierarchy',async()=>{
  cookie=otherCookie;csrf=otherCsrf;assert.equal((await call('state')).nodes.length,2);
  cookie='';csrf='';
  await call('login','POST',{login:ngo.member.code,password:'123456'});
- const fpo=await call('members','POST',{name:'Cloud FPO',phone:'9333333333'});
+ const fpo=await call('members','POST',{name:'Cloud FPO',phone:'9333333333',...{contactName:'Riya Singh',email:'riya@example.org'}});
  assert.equal(fpo.status,201);
  await call('activate','POST',{token:fpo.activationToken,password:'123456'});
  for(const [accountType,phone,role] of [['crp','9444444444',3],['farmer','9555555555',4]]){
-  const result=await call('members','POST',{name:'Cloud '+accountType,phone,accountType});
+  const result=await call('members','POST',{name:'Cloud '+accountType,phone,accountType,...(role===4?{village:'Rampur'}:{contactName:'Riya Singh',email:'riya@example.org'})});
   assert.equal(result.status,201);
   assert.equal(result.member.role,role);
+  assert.equal(role===4?result.member.village:result.member.email,role===4?'Rampur':'riya@example.org');
   assert.equal(result.member.parent,fpo.member.id);
  }
 
