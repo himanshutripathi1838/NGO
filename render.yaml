@@ -3,7 +3,7 @@ services:
     name: agridoot
     runtime: node
     plan: free
-    buildCommand: npm ci
+    buildCommand: npm ci && npm run build
     startCommand: npm run start:cloud
     healthCheckPath: /api/status
     autoDeployTrigger: commit
