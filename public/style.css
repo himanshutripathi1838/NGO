@@ -5450,3 +5450,6 @@ dialog[open] {
 .farm-sections section {padding:1rem;background:#f5f8f3;border-radius:12px;min-width:0;overflow-wrap:anywhere;}
 .farm-sections h3 {margin:0 0 .75rem;}
 .farm-trend {width:100%;height:auto;}
+
+.gis-controls {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,150px),1fr));gap:.75rem;margin:1rem 0;}
+.gis-controls label {display:grid;gap:.3rem;}

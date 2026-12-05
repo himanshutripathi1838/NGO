@@ -1,0 +1,28 @@
+name: Nightly GIS sync
+on:
+  schedule:
+    - cron: '30 19 * * *'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: gis-nightly-sync
+  cancel-in-progress: false
+jobs:
+  sync:
+    if: vars.GIS_SYNC_ENABLED == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm ci --ignore-scripts
+      - run: node scripts/sync-farms.mjs
+        env:
+          TURSO_DATABASE_URL: ${{ secrets.TURSO_DATABASE_URL }}
+          TURSO_AUTH_TOKEN: ${{ secrets.TURSO_AUTH_TOKEN }}
+          GIS_DATABASE_URL: ${{ secrets.GIS_DATABASE_URL }}
+          GIS_FEED_URL: ${{ secrets.GIS_FEED_URL }}
+          GIS_FEED_TOKEN: ${{ secrets.GIS_FEED_TOKEN }}

@@ -32,6 +32,10 @@ export async function checkGisReads(query) {
     await assert.rejects(read('hierarchy/children/F2','A'),{status:403});
     await assert.rejects(read('location/states/up/districts','C'),{status:403});
     assert.deepEqual((await read('location/states','unmapped')).items,[]);
+    const register=await read('plots','C'),alerts=await read('alerts','C');
+    assert.ok(register.items.every(r=>['demo-farmer-1','demo-farmer-2'].includes(r.farmerId)));
+    assert.equal(register.items.length,2);
+    assert.deepEqual(alerts.items.map(r=>r.id),register.items.filter(r=>r.lowHealth||r.inactive).map(r=>r.id));
     const detail=await read('farmers/demo-farmer-10','A');
     assert.equal(detail.plots.length,2);
     assert.equal(detail.plots[0].geometry.type,'MultiPolygon');

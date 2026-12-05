@@ -1,5 +1,6 @@
 const gisTabs = {
   summary: "Overview",
+  plots:"Plots", alerts:"Alerts", import:"Import CSV",
   location: "Locations",
   hierarchy: "Hierarchy",
 };
@@ -24,6 +25,7 @@ function gisEndpoint(screen) {
   if(screen.farmer)return "gis/farmers/"+encodeURIComponent(screen.farmer);
   const depth = screen.trail.length;
   const last = depth ? encodeURIComponent(screen.trail[depth - 1].id) : "";
+  if(["plots","alerts"].includes(screen.tab))return "gis/"+screen.tab;
   if (screen.tab === "summary") return "gis/summary";
   if (screen.tab === "hierarchy")
     return "gis/hierarchy/children" + (depth ? "/" + last : "");
@@ -96,6 +98,7 @@ function gisRows(root) {
     "Health",
     "Alert plots",
   ];
+  bindGisExport(root,s.tab,columns,matches.map(({row})=>[row.name,...(hierarchy?[row.childCount]:[]),hierarchy?row.farmers:row.mappedFarmers,row.areaAcres,row.weightedHealth,row.alertPlots]));
   const rows = matches
     .slice(s.page * 20, s.page * 20 + 20)
     .map(({ row, index }) => {
@@ -125,6 +128,10 @@ async function loadGis(silent = false) {
   const root = $(".gis-screen"),
     s = gisScreen;
   if (!root || !s) return;
+  if(s.tab==="import" && !s.farmer){
+    if(!silent && !root.querySelector(".gis-body form"))mountGisImport(root.querySelector(".gis-body"));
+    return;
+  }
   const ticket = ++s.request;
   if (!silent)
     root.querySelector(".gis-body").innerHTML =
@@ -137,6 +144,7 @@ async function loadGis(silent = false) {
     s.data = data;
     const body = root.querySelector(".gis-body");
     if(s.farmer){renderFarmPlots(body,s);return}
+    if(["plots","alerts"].includes(s.tab)){plotRegister(body,s);return}
     if (s.tab === "summary") {
       body.innerHTML = gisOverview(data);
       return;
@@ -146,7 +154,7 @@ async function loadGis(silent = false) {
         s.tab === "location"
           ? gisLocationLevels[s.trail.length]
           : "Linked accounts";
-      body.innerHTML = `<div class="gis-list-head"><h2>${title}</h2><input type="search" aria-label="Search by name" placeholder="Search by name" value="${esc(s.search)}"></div><div class="gis-results"></div>`;
+      body.innerHTML = `<div class="gis-list-head"><h2>${title}</h2><div>${gisExportButtons}</div><input type="search" aria-label="Search by name" placeholder="Search by name" value="${esc(s.search)}"></div><div class="gis-results"></div>`;
       body.querySelector("input").oninput = (e) => {
         s.search = e.target.value;
         s.page = 0;
@@ -170,7 +178,7 @@ function mountGis() {
   const content = $(".content");
   content.innerHTML = `<section class="gis-screen"><header class="gis-heading"><h1>Khet ki health</h1><p>${esc(state.user.name)} · ${esc(types[state.user.role])}</p></header>
     <nav aria-label="GIS views" class="gis-tabs">${Object.entries(gisTabs)
-      .filter(([k]) => k !== "hierarchy" || state.user.role < 4)
+      .filter(([k]) => (k !== "hierarchy" || state.user.role < 4) && (k!=="import" || state.user.role===0))
       .map(
         ([k, v]) =>
           `<button data-gis-tab="${k}" aria-pressed="${(!s.farmer && s.tab === k)}">${v}</button>`,
@@ -196,6 +204,7 @@ function mountGis() {
     if(b.hasAttribute("data-own-farms")){s.farmer=state.user.id;s.plot=null;s.data=null;mountGis();return}
     if (b.dataset.gisTab) {
       s.farmer=null;s.plot=null;
+      s.filters={};
       s.tab = b.dataset.gisTab;
       s.trail = [];
     } else if (b.dataset.gisDepth !== undefined) {

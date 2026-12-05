@@ -1,0 +1,2 @@
+plot_id,agridoot_farmer_id,state,district,village,area_acre,boundary_wkt
+plot-demo,app-1,MP,Satna,Rampur,2,"POLYGON((80 24,80.001 24,80.001 24.001,80 24))"

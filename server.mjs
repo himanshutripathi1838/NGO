@@ -1,3 +1,4 @@
+import {importGisFiles} from "./lib/gis/import.mjs";
 import { readGis } from "./lib/gis/read.mjs";
 import { gisFarmerScope, gisScopePath } from "./lib/gis/access.mjs";
 import { otpTable, memberEmailVerification } from "./lib/member-email.mjs";
@@ -247,12 +248,12 @@ export function createApp({
       fail(401, "This account or its organization is inactive.");
     return { a, s };
   }
-  async function body(req) {
+  async function body(req, maxBytes=65536) {
     let chunks = [],
       size = 0;
     for await (const c of req) {
       size += c.length;
-      if (size > 65536) fail(413, "Request is too large.");
+      if (size > maxBytes) fail(413, "Request is too large.");
       chunks.push(c);
     }
     try {
@@ -469,6 +470,11 @@ export function createApp({
             "agridoot_session=; HttpOnly; SameSite=Strict; Path=/; Max-Age=0",
           );
           return json(res, 200, { ok: true });
+        }
+        if(path==="/api/gis/import" && req.method==="POST"){
+          if(a.role!==0)fail(403,"Only the Super Admin can import GIS data.");
+          const {files}=await body(req,1024*1024);
+          return json(res,200,await importGisFiles(all,files));
         }
         const gisScope = gisScopePath.exec(path);
         if (gisScope && req.method === "GET") {
@@ -724,6 +730,7 @@ export function createApp({
         "/index.html": "index.html",
         "/vendor/leaflet/leaflet.js": "vendor/leaflet/leaflet.js",
         "/vendor/leaflet/leaflet.css": "vendor/leaflet/leaflet.css",
+        "/vendor/exceljs/exceljs.min.js": "vendor/exceljs/exceljs.min.js",
         "/app.js": "app.js",
         "/style.css": "style.css",
         "/agridoot-mark.png": "agridoot-mark.png",

@@ -8,6 +8,7 @@ const features = [
   "dashboard",
   "reports",
   "gis",
+  "gis-data",
   "farms",
   "members",
   "profile",
@@ -29,5 +30,8 @@ await writeFile(
 );
 for (const name of ["dist/leaflet.js", "dist/leaflet.css", "LICENSE"]) {
   await cp(new URL("node_modules/leaflet/"+name,root), new URL("public/vendor/leaflet/"+name.split("/").pop(),root));
+}
+for (const name of ["dist/exceljs.min.js", "LICENSE"]) {
+  await cp(new URL("node_modules/exceljs/"+name,root), new URL("public/vendor/exceljs/"+name.split("/").pop(),root));
 }
 await cp(new URL("public/", root), new URL("dist/", root), { recursive: true });

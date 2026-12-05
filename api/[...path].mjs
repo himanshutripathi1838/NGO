@@ -1,3 +1,4 @@
+import {importGisFiles} from "../lib/gis/import.mjs";
 import { readGis } from "../lib/gis/read.mjs";
 import { gisFarmerScope, gisScopePath } from "../lib/gis/access.mjs";
 import { otpTable, memberEmailVerification } from "../lib/member-email.mjs";
@@ -439,6 +440,11 @@ export default async function handler(req, res) {
         "agridoot_session=; HttpOnly; Secure; SameSite=Strict; Path=/; Max-Age=0",
       );
       return send(res, 200, { ok: true });
+    }
+    if(path==="/api/gis/import" && req.method==="POST"){
+      if(a.role!==0)fail(403,"Only the Super Admin can import GIS data.");
+      const {files}=await body(req);
+      return send(res,200,await importGisFiles(all,files));
     }
     const gisScope = gisScopePath.exec(path);
     if (gisScope && req.method === "GET") {

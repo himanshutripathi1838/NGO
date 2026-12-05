@@ -78,6 +78,10 @@ test('Agridoot real-account workflow and authorization',async t=>{
   assert.deepEqual((await crp.call(route)).farmerIds,[farmer.user.id]);
   assert.equal((await ngo.call(route+'/'+crp.user.id)).status,403);
  });
+ await t.test('only Super Admin can submit GIS CSV files',async()=>{
+   assert.equal((await anonymous.call('gis/import','POST',{})).status,401);
+   for(const c of [ngo,fpo,crp,farmer])assert.equal((await c.call('gis/import','POST',{})).status,403);
+ });
  await t.test('mobile number is unique while duplicate names are allowed',async()=>{assert.equal((await admin.call('members','POST',{name:'Different name',phone:'9000000001'})).status,409);let sameName=await admin.call('members','POST',await withEmailCode(admin.call.bind(admin),{name:'Smridhi',phone:'9000000098',contactName:'Riya Singh',email:'riya@example.org'},inbox));assert.equal(sameName.status,201);assert.equal((await admin.call('members/'+sameName.member.id,'DELETE',{})).status,200)});
  await t.test('account and crop data never crosses sibling branches',async()=>{let ns=await ngo.call('state');assert.ok(!ns.nodes.some(n=>n.id===otherNgo.user.id));let fs=await fpo.call('state');assert.ok(!fs.nodes.some(n=>n.id===otherFpo.user.id));let cs=await crp.call('state');assert.ok(!cs.nodes.some(n=>n.id===otherFarmer.user.id));assert.equal((await farmer.call('state')).nodes.length,1);assert.equal((await otherFpo.call('members/'+crp.user.id+'/invite','POST',{})).status,403)});
  let data={crop:'Wheat',season:'Rabi',year:2026,area:2,area_unit:'acre',output:null,output_unit:'quintal',inputs:[{item:'Seeds',quantity:20,unit:'kg',amount:2000.25,date:'2026-10-13'},{item:'Fertilizer',quantity:1,unit:'bag',amount:1500,date:'2026-10-13'}]};
