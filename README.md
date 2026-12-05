@@ -52,3 +52,9 @@ docker compose exec db psql -v ON_ERROR_STOP=1 -U agridoot -d agridoot_gis -f /g
 The [foundation migration](db/gis/migrations/001-foundation.sql) runs when the database volume is first initialized. Run the [demo seed](db/gis/seed.sql) once in a fresh development database. It creates 2 states, 4 districts, 8 villages, 2 NGOs, 6 FPOs, 24 CRPs, 240 farmers and 264 plots. The checks include a directly linked FPO farmer and a plot awaiting its first reading. Open the portal on localhost port 5180 and use its existing first-run flow for the local admin. PostgreSQL is available on localhost port 5433.
 
 Farmers have a home village and each plot has its own village. Composite foreign keys keep NGO, FPO and optional CRP assignments consistent. Plot summaries use the latest score per plot and exclude missing scores from the weighted-health denominator. Refresh `gis.plot_summary` first and then `gis.scope_summary` in the same transaction after imports. Dashboard endpoints, maps and the real app connection belong to subsequent phases.
+
+### GIS access (Phase 2)
+
+The local and hosted API use the existing authenticated portal session for GIS. GET `/api/gis/scope` returns the portal farmer IDs in the current user's branch; GET `/api/gis/scope/{portalFarmerId}` checks a single farmer. A farmer can access their own ID; an FPO sees both direct farmers and those under its CRPs. Unauthenticated requests return 401; an unknown or out-of-scope farmer returns 403. These IDs represent permitted accounts, including farmers without mapped plots.
+
+GIS data endpoints must resolve scope on the server with [gisFarmerScope](lib/gis/access.mjs) and constrain PostGIS queries by those portal farmer IDs before aggregating or returning records. The list returned to a browser is for display, never an authorization input.

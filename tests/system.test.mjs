@@ -64,6 +64,20 @@ test('Agridoot real-account workflow and authorization',async t=>{
   assert.equal((await admin.call('members/'+created.member.id,'DELETE',{})).status,200);
   assert.equal((await create(final)).status,400);
  });
+ await t.test('GIS scope follows the authenticated branch for every role',async()=>{
+  const route = 'gis/scope';
+  const target = route+'/'+farmer.user.id;
+  assert.equal((await anonymous.call(route)).status,401);
+  for(const allowed of [admin,ngo,fpo,crp,farmer]){
+   assert.deepEqual((await allowed.call(target)).farmerIds,[farmer.user.id]);
+  }
+  for(const outside of [otherNgo,otherFpo,otherCrp,otherFarmer]){
+   assert.equal((await outside.call(target)).status,403);
+  }
+  assert.deepEqual((await otherNgo.call(route+'?ngo_id='+ngo.user.id)).farmerIds,[]);
+  assert.deepEqual((await crp.call(route)).farmerIds,[farmer.user.id]);
+  assert.equal((await ngo.call(route+'/'+crp.user.id)).status,403);
+ });
  await t.test('mobile number is unique while duplicate names are allowed',async()=>{assert.equal((await admin.call('members','POST',{name:'Different name',phone:'9000000001'})).status,409);let sameName=await admin.call('members','POST',await withEmailCode(admin.call.bind(admin),{name:'Smridhi',phone:'9000000098',contactName:'Riya Singh',email:'riya@example.org'},inbox));assert.equal(sameName.status,201);assert.equal((await admin.call('members/'+sameName.member.id,'DELETE',{})).status,200)});
  await t.test('account and crop data never crosses sibling branches',async()=>{let ns=await ngo.call('state');assert.ok(!ns.nodes.some(n=>n.id===otherNgo.user.id));let fs=await fpo.call('state');assert.ok(!fs.nodes.some(n=>n.id===otherFpo.user.id));let cs=await crp.call('state');assert.ok(!cs.nodes.some(n=>n.id===otherFarmer.user.id));assert.equal((await farmer.call('state')).nodes.length,1);assert.equal((await otherFpo.call('members/'+crp.user.id+'/invite','POST',{})).status,403)});
  let data={crop:'Wheat',season:'Rabi',year:2026,area:2,area_unit:'acre',output:null,output_unit:'quintal',inputs:[{item:'Seeds',quantity:20,unit:'kg',amount:2000.25,date:'2026-10-13'},{item:'Fertilizer',quantity:1,unit:'bag',amount:1500,date:'2026-10-13'}]};
@@ -73,6 +87,8 @@ test('Agridoot real-account workflow and authorization',async t=>{
   assert.equal((await fpo.call('members','POST',{...details,accountType:'ngo'})).status,400);
   const added=await fpo.call('members','POST',details);
   assert.equal(added.status,201);
+  assert.deepEqual((await fpo.call('gis/scope/'+added.member.id)).farmerIds,[added.member.id]);
+  assert.equal((await crp.call('gis/scope/'+added.member.id)).status,403);
   assert.equal(added.member.parent,fpo.user.id);
   assert.match(added.member.code,/^FARMER-/);
   const direct=client();

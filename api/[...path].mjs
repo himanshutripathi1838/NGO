@@ -1,3 +1,4 @@
+import { gisFarmerScope, gisScopePath } from "../lib/gis/access.mjs";
 import { otpTable, memberEmailVerification } from "../lib/member-email.mjs";
 import { accountDetails } from "../lib/account-details.mjs";
 import { memberRole } from "../lib/member-role.mjs";
@@ -437,6 +438,11 @@ export default async function handler(req, res) {
         "agridoot_session=; HttpOnly; Secure; SameSite=Strict; Path=/; Max-Age=0",
       );
       return send(res, 200, { ok: true });
+    }
+    const gisScope = gisScopePath.exec(path);
+    if (gisScope && req.method === "GET") {
+      const scope = await gisFarmerScope(all, a.id, gisScope[1]);
+      return send(res, 200, scope);
     }
     if (path === "/api/state" && req.method === "GET") {
       let members = await subtree(a.id),

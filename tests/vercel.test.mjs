@@ -14,6 +14,7 @@ test('Vercel Turso handler supports setup, login and hierarchy',async()=>{
  let cookie='',csrf='';
  async function call(path,method='GET',body){let statusCode,headers={},payload;let req={method,query:{path:path.split('/')},body,headers:{'content-type':'application/json',...(cookie?{cookie}:{}),...(csrf?{'x-csrf-token':csrf}:{})}};let res={setHeader(k,v){headers[k.toLowerCase()]=v;return this},status(n){statusCode=n;return this},json(d){payload=d;return this}};await handler(req,res);if(headers['set-cookie'])cookie=headers['set-cookie'].split(';')[0];if(payload?.csrf)csrf=payload.csrf;return{status:statusCode,...payload}}
  const add=async data=>call('members','POST',await withEmailCode(call,data,inbox));
+ assert.equal((await call('gis/scope')).status,401);
  assert.equal((await call('status')).setupRequired,true);
  let setup=await call('setup','POST',{name:'Agridoot Cloud',phone:'9111111111',password:'654321'});assert.equal(setup.status,201);
  assert.equal((await call('state')).nodes.length,1);
@@ -31,6 +32,9 @@ test('Vercel Turso handler supports setup, login and hierarchy',async()=>{
  for(const [accountType,phone,role] of [['crp','9444444444',3],['farmer','9555555555',4]]){
   const result=await add({name:'Cloud '+accountType,phone,accountType,...(role===4?{village:'Rampur'}:{contactName:'Riya Singh',email:'riya@example.org'})});
   assert.equal(result.status,201);
+  const scope=await call('gis/scope/'+result.member.id);
+  assert.equal(scope.status,role===4?200:403);
+  if(role===4)assert.deepEqual(scope.farmerIds,[result.member.id]);
   assert.equal(result.member.role,role);
   assert.equal(role===4?result.member.village:result.member.email,role===4?'Rampur':'riya@example.org');
   assert.equal(result.member.parent,fpo.member.id);
