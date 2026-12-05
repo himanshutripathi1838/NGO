@@ -58,3 +58,22 @@ Farmers have a home village and each plot has its own village. Composite foreign
 The local and hosted API use the existing authenticated portal session for GIS. GET `/api/gis/scope` returns the portal farmer IDs in the current user's branch; GET `/api/gis/scope/{portalFarmerId}` checks a single farmer. A farmer can access their own ID; an FPO sees both direct farmers and those under its CRPs. Unauthenticated requests return 401; an unknown or out-of-scope farmer returns 403. These IDs represent permitted accounts, including farmers without mapped plots.
 
 GIS data endpoints must resolve scope on the server with [gisFarmerScope](lib/gis/access.mjs) and constrain PostGIS queries by those portal farmer IDs before aggregating or returning records. The list returned to a browser is for display, never an authorization input.
+
+### GIS read APIs (Phase 3)
+
+Set `GIS_DATABASE_URL` to the PostgreSQL connection string on the API server. Compose uses its GIS database service automatically. Run the Phase 1 migration before serving GIS traffic and refresh the plot summary after importing observations. The portal and GIS database must share verified portal farmer IDs. Synthetic seed IDs only match equivalent test portal accounts.
+
+All routes use the signed-in portal session. Append the paths below to `/api/gis/`:
+
+| GET path | Result |
+| --- | --- |
+| `summary` | FPO, CRP and enrolled farmer counts, mapped farmer count, plots, acres, area-weighted health and plots with alerts |
+| `location/states` | States containing visible plots |
+| `location/states/{id}/districts` | Districts with visible plots in the selected state |
+| `location/districts/{id}/villages` | Villages with visible plots in the selected district |
+| `location/villages/{id}/farmers` | Farmers with plots in this village and their local totals |
+| `hierarchy/children` or `hierarchy/children/{portalAccountId}` | Direct children and descendant totals, including unmapped farmers and direct FPO farmers |
+
+Location and hierarchy responses contain an `items` array. Health is null when there are no scored acres. An alert plot has a latest score below 40 or no recorded activity within the last 15 days; a plot meeting both conditions counts once. Location counts use plot geography. A farmer with plots in two states appears in both but counts once in the overall scope. A location without a visible plot (or a hierarchy target outside the branch) returns 403. A missing GIS database connection returns 503.
+
+To run the GIS read regression against a dedicated seeded PostGIS database, set `GIS_TEST_DATABASE_URL` and run `npm test`. The test uses isolated, synthetic portal relationships.

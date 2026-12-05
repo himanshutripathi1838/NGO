@@ -1,3 +1,4 @@
+import { readGis } from "./lib/gis/read.mjs";
 import { gisFarmerScope, gisScopePath } from "./lib/gis/access.mjs";
 import { otpTable, memberEmailVerification } from "./lib/member-email.mjs";
 import { accountDetails } from "./lib/account-details.mjs";
@@ -473,6 +474,10 @@ export function createApp({
         if (gisScope && req.method === "GET") {
           const scope = await gisFarmerScope(all, a.id, gisScope[1]);
           return json(res, 200, scope);
+        }
+        if (req.method === "GET" && path.startsWith("/api/gis/")) {
+          const result = await readGis(path, all, a.id);
+          if (result !== undefined) return json(res, 200, result);
         }
         if (path === "/api/state" && req.method === "GET") {
           let members = subtree(a.id),

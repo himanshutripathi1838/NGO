@@ -21,6 +21,8 @@ services:
     ports:
       - "127.0.0.1:5180:10000"
     environment:
+      GIS_DB_HOST: db
+      GIS_DB_PASSWORD: ${GIS_DB_PASSWORD:?Set GIS_DB_PASSWORD in your environment}
       TURSO_DATABASE_URL: file:/portal/portal.sqlite
       RESEND_API_KEY: ${RESEND_API_KEY:-}
       OTP_FROM_EMAIL: ${OTP_FROM_EMAIL:-}
