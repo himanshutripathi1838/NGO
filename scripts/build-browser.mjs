@@ -7,6 +7,7 @@ const features = [
   "auth",
   "dashboard",
   "reports",
+  "gis",
   "members",
   "profile",
   "crops",

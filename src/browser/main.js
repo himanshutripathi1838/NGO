@@ -28,7 +28,8 @@ setInterval(async () => {
     !["INPUT", "SELECT", "TEXTAREA"].includes(document.activeElement?.tagName)
   ) {
     try {
-      await refresh(true, true);
+      const changed = await refresh(true, true);
+      if (!changed && view === "gis") await loadGis(true);
     } catch (e) {
       let s = $("#sync");
       if (s) s.textContent = "Connection interrupted · retrying";

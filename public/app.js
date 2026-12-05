@@ -585,7 +585,7 @@ function render() {
     ].filter((s) => s && !["Kharif", "Rabi", "Zaid"].includes(s.trim()));
   document.body.className = `role-${u.role}`;
   $("#app").innerHTML =
-    `<aside class="sidebar"><div class="brand">${brandLogo()}</div><div class="tagline">ROOTED IN PROGRESS</div><div class="role-stamp">${esc(design.badge)}</div><div class="workspace"><small>YOUR WORKSPACE</small><strong>${esc(u.name)}</strong><small style="display:block;margin-top:8px">${esc(u.code)}</small></div><div class="navlabel">${u.role === 4 ? "MY FARM" : "WORKSPACE"}</div><nav class="nav"><button data-nav="overview" class="${view === "overview" ? "active" : ""}">${icon("grid")}${u.role === 4 ? "Farm summary" : "Overview"}</button><button data-nav="network" class="${view === "network" ? "active" : ""}">${icon("users")}${u.role === 4 ? "Crop history" : u.role === 3 ? "My farmers" : u.role === 2 ? "Field teams" : "My network"}</button><button data-nav="reports" class="${view === "reports" ? "active" : ""}">${icon("chart")}Reports</button><button data-action="export">${icon("download")}Export CSV</button><button data-action="profile" class="${view === "profile" ? "active" : ""}">${icon("user")}My profile</button></nav><div class="sidebar-bottom"><div class="network-note"><strong>${esc(design.hero)}</strong></div><div class="user"><span class="avatar">${esc(u.name.slice(0, 2).toUpperCase())}</span><div>${esc(u.name)}<small>${types[u.role]} workspace</small></div></div></aside><main class="main"><header class="topbar"><div class="topbar-left"><b class="mobile-brand"><span class="brand-lockup"><img src="agridoot-mark.png" alt="Agridoot"><span>AgriDoot</span></span></b><span class="top-role">${esc(design.badge)}</span><span>/ ${view === "overview" ? "Overview" : view === "profile" ? "My profile" : view === "reports" ? "Reports" : "Network"}</span></div><div class="header-actions"><span id="sync" class="sync">Saved to database</span><button class="secondary" data-action="refresh">Refresh</button><button class="secondary" data-action="logout">Sign out</button></div></header><div class="mobile-tools"><button data-nav="overview">Overview</button><button data-nav="network">${u.role === 4 ? "Crops" : "Network"}</button><button data-action="profile" class="${view === "profile" ? "active" : ""}">Profile</button><button data-nav="reports">Reports</button><button data-action="export">Export</button></div><div class="content"><div class="crumbs">${breadcrumbs()}</div><section class="role-intro"><div><small>${esc(design.kicker)}</small><h1>${current === u.id ? esc(design.title) : esc(n.name)}</h1><p>${current === u.id ? esc(design.subtitle) : `A clear picture of ${esc(n.name)} and the people growing with you.`}</p></div>${n.id === u.id && !farmer ? `<button class="primary" data-action="add">${icon("plus")}Add ${n.role === 2 ? "account" : child}</button>` : farmer && canEditFarmer(n) ? `<button class="primary" type="button" id="addCropRecord" data-action="crop" aria-controls="dialog" onclick="openCropRecordForm()">${icon("plus")}Add crop record</button>` : ""}</section>${view === "overview" ? `<section class="hero role-hero"><div><small>${esc(design.kicker)}</small><h2>${esc(design.hero)}</h2><p>${esc(design.heroText)}</p></div><div class="role-visual" aria-hidden="true"><i></i><i></i><i></i></div></section>` : ""}${(u.role === 1 || u.role === 2) && current === u.id ? `<section class="code-lookup"><div><small>INDIVIDUAL ${u.role === 1 ? "FPO" : "CRP"} VIEW</small><h2>View data using the ${u.role === 1 ? "FPO" : "CRP"} referral code</h2><p>Enter the code of a ${u.role === 1 ? "linked FPO to view its CRPs, farmers" : "linked CRP to view its farmers"}, crops, cultivated area, input expenses and harvest output.</p></div><form id="codeLookup"><label for="memberCode">${u.role === 1 ? "FPO" : "CRP"} referral code</label><div><input id="memberCode" autocomplete="off" placeholder="Example: ${u.role === 1 ? "FPO" : "CRP"}-A28D91C4" required><button class="primary" type="submit">Open ${u.role === 1 ? "FPO" : "CRP"} →</button></div><p id="memberCodeError" class="form-error" role="alert"></p></form></section>` : ""}${
+    `<aside class="sidebar"><div class="brand">${brandLogo()}</div><div class="tagline">ROOTED IN PROGRESS</div><div class="role-stamp">${esc(design.badge)}</div><div class="workspace"><small>YOUR WORKSPACE</small><strong>${esc(u.name)}</strong><small style="display:block;margin-top:8px">${esc(u.code)}</small></div><div class="navlabel">${u.role === 4 ? "MY FARM" : "WORKSPACE"}</div><nav class="nav"><button data-nav="overview" class="${view === "overview" ? "active" : ""}">${icon("grid")}${u.role === 4 ? "Farm summary" : "Overview"}</button><button data-nav="network" class="${view === "network" ? "active" : ""}">${icon("users")}${u.role === 4 ? "Crop history" : u.role === 3 ? "My farmers" : u.role === 2 ? "Field teams" : "My network"}</button><button data-nav="gis" class="${view === "gis" ? "active" : ""}">${icon("land")}Khet ki health</button><button data-nav="reports" class="${view === "reports" ? "active" : ""}">${icon("chart")}Reports</button><button data-action="export">${icon("download")}Export CSV</button><button data-action="profile" class="${view === "profile" ? "active" : ""}">${icon("user")}My profile</button></nav><div class="sidebar-bottom"><div class="network-note"><strong>${esc(design.hero)}</strong></div><div class="user"><span class="avatar">${esc(u.name.slice(0, 2).toUpperCase())}</span><div>${esc(u.name)}<small>${types[u.role]} workspace</small></div></div></aside><main class="main"><header class="topbar"><div class="topbar-left"><b class="mobile-brand"><span class="brand-lockup"><img src="agridoot-mark.png" alt="Agridoot"><span>AgriDoot</span></span></b><span class="top-role">${esc(design.badge)}</span><span>/ ${view === "overview" ? "Overview" : view === "profile" ? "My profile" : view === "reports" ? "Reports" : view === "gis" ? "Khet ki health" : "Network"}</span></div><div class="header-actions"><span id="sync" class="sync">Saved to database</span><button class="secondary" data-action="refresh">Refresh</button><button class="secondary" data-action="logout">Sign out</button></div></header><div class="mobile-tools"><button data-nav="overview">Overview</button><button data-nav="network">${u.role === 4 ? "Crops" : "Network"}</button><button data-action="profile" class="${view === "profile" ? "active" : ""}">Profile</button><button data-nav="gis">Khet ki health</button><button data-nav="reports">Reports</button><button data-action="export">Export</button></div><div class="content"><div class="crumbs">${breadcrumbs()}</div><section class="role-intro"><div><small>${esc(design.kicker)}</small><h1>${current === u.id ? esc(design.title) : esc(n.name)}</h1><p>${current === u.id ? esc(design.subtitle) : `A clear picture of ${esc(n.name)} and the people growing with you.`}</p></div>${n.id === u.id && !farmer ? `<button class="primary" data-action="add">${icon("plus")}Add ${n.role === 2 ? "account" : child}</button>` : farmer && canEditFarmer(n) ? `<button class="primary" type="button" id="addCropRecord" data-action="crop" aria-controls="dialog" onclick="openCropRecordForm()">${icon("plus")}Add crop record</button>` : ""}</section>${view === "overview" ? `<section class="hero role-hero"><div><small>${esc(design.kicker)}</small><h2>${esc(design.hero)}</h2><p>${esc(design.heroText)}</p></div><div class="role-visual" aria-hidden="true"><i></i><i></i><i></i></div></section>` : ""}${(u.role === 1 || u.role === 2) && current === u.id ? `<section class="code-lookup"><div><small>INDIVIDUAL ${u.role === 1 ? "FPO" : "CRP"} VIEW</small><h2>View data using the ${u.role === 1 ? "FPO" : "CRP"} referral code</h2><p>Enter the code of a ${u.role === 1 ? "linked FPO to view its CRPs, farmers" : "linked CRP to view its farmers"}, crops, cultivated area, input expenses and harvest output.</p></div><form id="codeLookup"><label for="memberCode">${u.role === 1 ? "FPO" : "CRP"} referral code</label><div><input id="memberCode" autocomplete="off" placeholder="Example: ${u.role === 1 ? "FPO" : "CRP"}-A28D91C4" required><button class="primary" type="submit">Open ${u.role === 1 ? "FPO" : "CRP"} →</button></div><p id="memberCodeError" class="form-error" role="alert"></p></form></section>` : ""}${
       !farmer
         ? `<div class="network-counts">${[1, 2, 3, 4]
             .filter((t) => t > n.role)
@@ -622,6 +622,7 @@ function render() {
       )}</section>${view === "overview" ? charts(r) : ""}<section class="panel records-panel"><div class="table-head"><div><h2>${farmer ? "My crop diary" : n.role === 2 ? "Your CRPs and direct farmers" : "Your " + child + "s"}</h2><p>${farmer ? "Keep a separate record for every crop and season." : "Open a member to explore their linked records."}</p></div>${!farmer ? `<input id="search" class="search" aria-label="Search name or referral code" placeholder="Search name or referral code…" value="${esc(query)}">` : ""}</div><div id="table">${farmer ? cropTable(n) : memberTable(r)}</div></section><footer><span>© 2026 Agridoot · Growing a connected future</span><span>${esc(design.badge)} · secure role access</span></footer></div></main>`;
   if (view === "profile") $(".content").innerHTML = profilePage(u);
   if (view === "reports") $(".content").innerHTML = reportPage(u);
+  if (view === "gis") mountGis();
   bind();
 }
 
@@ -762,6 +763,7 @@ function bind() {
   document.querySelectorAll("[data-nav]").forEach(
     (b) =>
       (b.onclick = () => {
+        if (b.dataset.nav === "gis" && view !== "gis") gisScreen = newGisScreen();
         view = b.dataset.nav;
         render();
       }),
@@ -911,8 +913,9 @@ async function action(key) {
       return;
     }
     if (key === "refresh") {
-      await refresh();
-      toast("Latest records loaded.");
+      const changed = await refresh();
+      if (!changed && view === "gis") await loadGis();
+      else toast("Latest records loaded.");
       return;
     }
     if (key === "export") {
@@ -1156,6 +1159,221 @@ function exportData() {
   a.click();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
   toast("Report exported for the selected network and filters.");
+}
+
+// src/browser/gis.js
+const gisTabs = {
+  summary: "Overview",
+  location: "Locations",
+  hierarchy: "Hierarchy",
+};
+const gisLocationLevels = ["States", "Districts", "Villages", "Farmers"];
+let gisScreen;
+
+function newGisScreen() {
+  return {
+    user: state.user.id,
+    tab: "summary",
+    trail: [],
+    search: "",
+    page: 0,
+    data: null,
+    request: 0,
+  };
+}
+
+function gisEndpoint(screen) {
+  const depth = screen.trail.length;
+  const last = depth ? encodeURIComponent(screen.trail[depth - 1].id) : "";
+  if (screen.tab === "summary") return "gis/summary";
+  if (screen.tab === "hierarchy")
+    return "gis/hierarchy/children" + (depth ? "/" + last : "");
+  if (!depth) return "gis/location/states";
+  return (
+    "gis/location/" +
+    gisLocationLevels[depth - 1].toLowerCase() +
+    "/" +
+    last +
+    "/" +
+    gisLocationLevels[depth].toLowerCase()
+  );
+}
+
+function gisHealth(score) {
+  return score == null ? "Awaiting reading" : fmt(score) + " / 100";
+}
+
+function gisOverview(data) {
+  const metrics = [
+    [
+      "Farmers",
+      fmt(data.farmers),
+      fmt(data.mappedFarmers) + " with mapped plots",
+    ],
+    ["Mapped area", fmt(data.areaAcres) + " acres", fmt(data.plots) + " plots"],
+    [
+      "Average health",
+      gisHealth(data.weightedHealth),
+      "Weighted by scored acres",
+    ],
+    [
+      "Plots with alerts",
+      fmt(data.alertPlots),
+      "Low health or no recent activity",
+    ],
+  ];
+  if (state.user.role <= 1)
+    metrics.push(["FPOs", fmt(data.fpos), "In your branch"]);
+  if (state.user.role <= 2)
+    metrics.push(["CRPs", fmt(data.crps), "In your branch"]);
+  return (
+    '<div class="gis-metrics">' +
+    metrics
+      .map(
+        ([label, value, note]) =>
+          `<article><span>${label}</span><strong>${value}</strong><small>${note}</small></article>`,
+      )
+      .join("") +
+    "</div>"
+  );
+}
+
+function gisRows(root) {
+  const s = gisScreen,
+    hierarchy = s.tab === "hierarchy";
+  const items = s.data.items;
+  const matches = items
+    .map((row, index) => ({ row, index }))
+    .filter(({ row }) =>
+      row.name.toLowerCase().includes(s.search.trim().toLowerCase()),
+    );
+  const pages = Math.max(1, Math.ceil(matches.length / 20));
+  s.page = Math.min(s.page, pages - 1);
+  const columns = [
+    hierarchy ? "Account" : gisLocationLevels[s.trail.length],
+    ...(hierarchy ? ["Children"] : []),
+    "Farmers",
+    "Area",
+    "Health",
+    "Alert plots",
+  ];
+  const rows = matches
+    .slice(s.page * 20, s.page * 20 + 20)
+    .map(({ row, index }) => {
+      const leaf = hierarchy ? row.role === 4 : s.trail.length === 3;
+      const canOpen = !leaf || !!node(row.id);
+      const title = canOpen
+        ? `<button class="gis-link" data-gis-row="${index}">${esc(row.name)} →</button>`
+        : esc(row.name);
+      const values = [
+        ...(hierarchy ? [row.childCount] : []),
+        hierarchy ? row.farmers : row.mappedFarmers,
+        fmt(row.areaAcres) + " acres",
+        gisHealth(row.weightedHealth),
+        row.alertPlots,
+      ];
+      return `<tr><th scope="row">${title}${hierarchy ? `<small>${esc(types[row.role])}</small>` : ""}</th>${values.map((v, i) => `<td data-label="${columns[i + 1]}">${v}</td>`).join("")}</tr>`;
+    });
+  root.querySelector(".gis-results").innerHTML = rows.length
+    ? `<table class="gis-table"><thead><tr>${columns.map((c) => `<th scope="col">${c}</th>`).join("")}</tr></thead><tbody>${rows.join("")}</tbody></table>` +
+      (pages > 1
+        ? `<div class="gis-pager"><button data-gis-page="-1" ${s.page === 0 ? "disabled" : ""}>Previous</button><span>Page ${s.page + 1} of ${pages}</span><button data-gis-page="1" ${s.page === pages - 1 ? "disabled" : ""}>Next</button></div>`
+        : "")
+    : `<p>${s.search ? "No matching names." : hierarchy ? "No child accounts in this branch." : "No mapped plots in this location."}</p>`;
+}
+
+async function loadGis(silent = false) {
+  const root = $(".gis-screen"),
+    s = gisScreen;
+  if (!root || !s) return;
+  const ticket = ++s.request;
+  if (!silent)
+    root.querySelector(".gis-body").innerHTML =
+      '<p role="status">Loading GIS data…</p>';
+  try {
+    const data = await api(gisEndpoint(s));
+    if (ticket !== s.request || !root.isConnected) return;
+    if (silent && s.data && JSON.stringify(s.data) === JSON.stringify(data))
+      return;
+    s.data = data;
+    const body = root.querySelector(".gis-body");
+    if (s.tab === "summary") {
+      body.innerHTML = gisOverview(data);
+      return;
+    }
+    if (!silent || !body.querySelector(".gis-results")) {
+      const title =
+        s.tab === "location"
+          ? gisLocationLevels[s.trail.length]
+          : "Linked accounts";
+      body.innerHTML = `<div class="gis-list-head"><h2>${title}</h2><input type="search" aria-label="Search by name" placeholder="Search by name" value="${esc(s.search)}"></div><div class="gis-results"></div>`;
+      body.querySelector("input").oninput = (e) => {
+        s.search = e.target.value;
+        s.page = 0;
+        gisRows(root);
+      };
+    }
+    gisRows(root);
+  } catch (e) {
+    if (ticket !== s.request || !root.isConnected) return;
+    s.data = null;
+    root.querySelector(".gis-body").innerHTML =
+      `<p role="alert">${esc(e.message)}</p><button class="secondary" data-gis-retry>Try again</button>`;
+  }
+}
+
+function mountGis() {
+  if (!gisScreen || gisScreen.user !== state.user.id)
+    gisScreen = newGisScreen();
+  const s = gisScreen;
+  const content = $(".content");
+  content.innerHTML = `<section class="gis-screen"><header class="gis-heading"><h1>Khet ki health</h1><p>${esc(state.user.name)} · ${esc(types[state.user.role])}</p></header>
+    <nav aria-label="GIS views" class="gis-tabs">${Object.entries(gisTabs)
+      .filter(([k]) => k !== "hierarchy" || state.user.role < 4)
+      .map(
+        ([k, v]) =>
+          `<button data-gis-tab="${k}" aria-pressed="${s.tab === k}">${v}</button>`,
+      )
+      .join("")}</nav>
+    ${s.trail.length ? `<nav class="gis-trail" aria-label="GIS path"><button data-gis-depth="0">${gisTabs[s.tab]}</button>${s.trail.map((n, i) => `<span>›</span>${i === s.trail.length - 1 ? `<b>${esc(n.name)}</b>` : `<button data-gis-depth="${i + 1}">${esc(n.name)}</button>`}`).join("")}</nav>` : ""}
+    <div class="gis-body"></div></section>`;
+  const root = content.firstElementChild;
+  root.onclick = (e) => {
+    const b = e.target.closest("button");
+    if (!b) return;
+    if (b.hasAttribute("data-gis-retry")) {
+      loadGis();
+      return;
+    }
+    if (b.dataset.gisPage) {
+      s.page += Number(b.dataset.gisPage);
+      gisRows(root);
+      return;
+    }
+    if (b.dataset.gisTab) {
+      s.tab = b.dataset.gisTab;
+      s.trail = [];
+    } else if (b.dataset.gisDepth !== undefined) {
+      s.trail = s.trail.slice(0, Number(b.dataset.gisDepth));
+    } else if (b.dataset.gisRow !== undefined) {
+      const row = s.data.items[Number(b.dataset.gisRow)];
+      if (s.tab === "hierarchy" ? row.role === 4 : s.trail.length === 3) {
+        current = row.id;
+        view = "overview";
+        query = "";
+        crop = "";
+        season = "";
+        render();
+        return;
+      }
+      s.trail.push({ id: row.id, name: row.name });
+    } else return;
+    s.search = "";
+    s.page = 0;
+    s.data = null;
+    mountGis();
+  };
+  loadGis();
 }
 
 // src/browser/members.js
@@ -1502,7 +1720,8 @@ setInterval(async () => {
     !["INPUT", "SELECT", "TEXTAREA"].includes(document.activeElement?.tagName)
   ) {
     try {
-      await refresh(true, true);
+      const changed = await refresh(true, true);
+      if (!changed && view === "gis") await loadGis(true);
     } catch (e) {
       let s = $("#sync");
       if (s) s.textContent = "Connection interrupted · retrying";

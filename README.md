@@ -77,3 +77,7 @@ All routes use the signed-in portal session. Append the paths below to `/api/gis
 Location and hierarchy responses contain an `items` array. Health is null when there are no scored acres. An alert plot has a latest score below 40 or no recorded activity within the last 15 days; a plot meeting both conditions counts once. Location counts use plot geography. A farmer with plots in two states appears in both but counts once in the overall scope. A location without a visible plot (or a hierarchy target outside the branch) returns 403. A missing GIS database connection returns 503.
 
 To run the GIS read regression against a dedicated seeded PostGIS database, set `GIS_TEST_DATABASE_URL` and run `npm test`. The test uses isolated, synthetic portal relationships.
+
+### GIS dashboard (Phase 4)
+
+Open **Khet ki health** from the desktop sidebar or mobile menu. Overview shows enrolled and mapped counts, plotted acres, weighted health and alert plots. Locations follows plot geography from state to farmer. Hierarchy lists the current account's direct children, including direct FPO farmers, with descendant totals. Select a farmer to open their existing crop diary. Each listing supports name search, paging and breadcrumb navigation. The UI reads the Phase 3 API and shows unavailable data or missing readings explicitly.
