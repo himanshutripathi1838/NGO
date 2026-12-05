@@ -10,6 +10,8 @@ function newGisScreen() {
   return {
     user: state.user.id,
     tab: "summary",
+    farmer: state.user.role===4?state.user.id:null,
+    plot:null,
     trail: [],
     search: "",
     page: 0,
@@ -19,6 +21,7 @@ function newGisScreen() {
 }
 
 function gisEndpoint(screen) {
+  if(screen.farmer)return "gis/farmers/"+encodeURIComponent(screen.farmer);
   const depth = screen.trail.length;
   const last = depth ? encodeURIComponent(screen.trail[depth - 1].id) : "";
   if (screen.tab === "summary") return "gis/summary";
@@ -133,6 +136,7 @@ async function loadGis(silent = false) {
       return;
     s.data = data;
     const body = root.querySelector(".gis-body");
+    if(s.farmer){renderFarmPlots(body,s);return}
     if (s.tab === "summary") {
       body.innerHTML = gisOverview(data);
       return;
@@ -159,6 +163,7 @@ async function loadGis(silent = false) {
 }
 
 function mountGis() {
+  closeFarmMap();
   if (!gisScreen || gisScreen.user !== state.user.id)
     gisScreen = newGisScreen();
   const s = gisScreen;
@@ -168,10 +173,11 @@ function mountGis() {
       .filter(([k]) => k !== "hierarchy" || state.user.role < 4)
       .map(
         ([k, v]) =>
-          `<button data-gis-tab="${k}" aria-pressed="${s.tab === k}">${v}</button>`,
+          `<button data-gis-tab="${k}" aria-pressed="${(!s.farmer && s.tab === k)}">${v}</button>`,
       )
       .join("")}</nav>
     ${s.trail.length ? `<nav class="gis-trail" aria-label="GIS path"><button data-gis-depth="0">${gisTabs[s.tab]}</button>${s.trail.map((n, i) => `<span>›</span>${i === s.trail.length - 1 ? `<b>${esc(n.name)}</b>` : `<button data-gis-depth="${i + 1}">${esc(n.name)}</button>`}`).join("")}</nav>` : ""}
+    ${s.farmer && state.user.role!==4?'<button class="gis-link" data-farm-back>← Back to list</button>':state.user.role===4&&!s.farmer?'<button class="gis-link" data-own-farms>My plots →</button>':''}
     <div class="gis-body"></div></section>`;
   const root = content.firstElementChild;
   root.onclick = (e) => {
@@ -186,20 +192,19 @@ function mountGis() {
       gisRows(root);
       return;
     }
+    if(b.hasAttribute("data-farm-back")){s.farmer=null;s.plot=null;s.data=null;mountGis();return}
+    if(b.hasAttribute("data-own-farms")){s.farmer=state.user.id;s.plot=null;s.data=null;mountGis();return}
     if (b.dataset.gisTab) {
+      s.farmer=null;s.plot=null;
       s.tab = b.dataset.gisTab;
       s.trail = [];
     } else if (b.dataset.gisDepth !== undefined) {
+      s.farmer=null;s.plot=null;
       s.trail = s.trail.slice(0, Number(b.dataset.gisDepth));
     } else if (b.dataset.gisRow !== undefined) {
       const row = s.data.items[Number(b.dataset.gisRow)];
       if (s.tab === "hierarchy" ? row.role === 4 : s.trail.length === 3) {
-        current = row.id;
-        view = "overview";
-        query = "";
-        crop = "";
-        season = "";
-        render();
+        s.farmer=row.id;s.plot=null;s.data=null;mountGis();
         return;
       }
       s.trail.push({ id: row.id, name: row.name });

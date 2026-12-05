@@ -8,6 +8,7 @@ const features = [
   "dashboard",
   "reports",
   "gis",
+  "farms",
   "members",
   "profile",
   "crops",
@@ -26,4 +27,7 @@ await writeFile(
     sections.join("\n\n") +
     "\n",
 );
+for (const name of ["dist/leaflet.js", "dist/leaflet.css", "LICENSE"]) {
+  await cp(new URL("node_modules/leaflet/"+name,root), new URL("public/vendor/leaflet/"+name.split("/").pop(),root));
+}
 await cp(new URL("public/", root), new URL("dist/", root), { recursive: true });

@@ -559,6 +559,7 @@ function canEditFarmer(n) {
 }
 
 function render() {
+  closeFarmMap();
   if (!state) return;
   let u = state.user,
     n = node(current),
@@ -1174,6 +1175,8 @@ function newGisScreen() {
   return {
     user: state.user.id,
     tab: "summary",
+    farmer: state.user.role===4?state.user.id:null,
+    plot:null,
     trail: [],
     search: "",
     page: 0,
@@ -1183,6 +1186,7 @@ function newGisScreen() {
 }
 
 function gisEndpoint(screen) {
+  if(screen.farmer)return "gis/farmers/"+encodeURIComponent(screen.farmer);
   const depth = screen.trail.length;
   const last = depth ? encodeURIComponent(screen.trail[depth - 1].id) : "";
   if (screen.tab === "summary") return "gis/summary";
@@ -1297,6 +1301,7 @@ async function loadGis(silent = false) {
       return;
     s.data = data;
     const body = root.querySelector(".gis-body");
+    if(s.farmer){renderFarmPlots(body,s);return}
     if (s.tab === "summary") {
       body.innerHTML = gisOverview(data);
       return;
@@ -1323,6 +1328,7 @@ async function loadGis(silent = false) {
 }
 
 function mountGis() {
+  closeFarmMap();
   if (!gisScreen || gisScreen.user !== state.user.id)
     gisScreen = newGisScreen();
   const s = gisScreen;
@@ -1332,10 +1338,11 @@ function mountGis() {
       .filter(([k]) => k !== "hierarchy" || state.user.role < 4)
       .map(
         ([k, v]) =>
-          `<button data-gis-tab="${k}" aria-pressed="${s.tab === k}">${v}</button>`,
+          `<button data-gis-tab="${k}" aria-pressed="${(!s.farmer && s.tab === k)}">${v}</button>`,
       )
       .join("")}</nav>
     ${s.trail.length ? `<nav class="gis-trail" aria-label="GIS path"><button data-gis-depth="0">${gisTabs[s.tab]}</button>${s.trail.map((n, i) => `<span>›</span>${i === s.trail.length - 1 ? `<b>${esc(n.name)}</b>` : `<button data-gis-depth="${i + 1}">${esc(n.name)}</button>`}`).join("")}</nav>` : ""}
+    ${s.farmer && state.user.role!==4?'<button class="gis-link" data-farm-back>← Back to list</button>':state.user.role===4&&!s.farmer?'<button class="gis-link" data-own-farms>My plots →</button>':''}
     <div class="gis-body"></div></section>`;
   const root = content.firstElementChild;
   root.onclick = (e) => {
@@ -1350,20 +1357,19 @@ function mountGis() {
       gisRows(root);
       return;
     }
+    if(b.hasAttribute("data-farm-back")){s.farmer=null;s.plot=null;s.data=null;mountGis();return}
+    if(b.hasAttribute("data-own-farms")){s.farmer=state.user.id;s.plot=null;s.data=null;mountGis();return}
     if (b.dataset.gisTab) {
+      s.farmer=null;s.plot=null;
       s.tab = b.dataset.gisTab;
       s.trail = [];
     } else if (b.dataset.gisDepth !== undefined) {
+      s.farmer=null;s.plot=null;
       s.trail = s.trail.slice(0, Number(b.dataset.gisDepth));
     } else if (b.dataset.gisRow !== undefined) {
       const row = s.data.items[Number(b.dataset.gisRow)];
       if (s.tab === "hierarchy" ? row.role === 4 : s.trail.length === 3) {
-        current = row.id;
-        view = "overview";
-        query = "";
-        crop = "";
-        season = "";
-        render();
+        s.farmer=row.id;s.plot=null;s.data=null;mountGis();
         return;
       }
       s.trail.push({ id: row.id, name: row.name });
@@ -1374,6 +1380,71 @@ function mountGis() {
     mountGis();
   };
   loadGis();
+}
+
+// src/browser/farms.js
+let farmMap;
+function closeFarmMap() {
+  if (farmMap) farmMap.remove();
+  farmMap = null;
+}
+function plotBand(score, thresholds) {
+  if (score == null) return ["#637786","Awaiting reading"];
+  if (score < thresholds.low) return ["#b63736","Low"];
+  if (score < thresholds.healthy) return ["#cfa01e","Moderate"];
+  return ["#187544","Healthy"];
+}
+
+function healthTrend(readings) {
+  if (!readings.length) return "<p>No health readings recorded.</p>";
+  const start = Date.parse(readings[0].date), end = Date.parse(readings.at(-1).date);
+  const points = readings.map(r => ({
+    x: end===start ? 160 : 10+300*(Date.parse(r.date)-start)/(end-start),
+    y: 88-0.76*r.score
+  }));
+  const last=points.at(-1);
+  return `<svg class="farm-trend" viewBox="0 0 320 100" role="img" aria-label="Health score over time, on a scale of zero to one hundred">
+    <path d="M10 12 H310 M10 50 H310 M10 88 H310" stroke="#dbe7df" fill="none"/>
+    <polyline fill="none" stroke="#16744b" stroke-width="3" points="${points.map(p=>p.x+","+p.y).join(" ")}"/>
+    <circle cx="${last.x}" cy="${last.y}" r="4" fill="#10492d"/></svg>
+    <details><summary>Readings (${readings.length})</summary><ul>${readings.slice().reverse().map(r=>`<li>${esc(r.date)} · ${gisHealth(r.score)}</li>`).join("")}</ul></details>`;
+}
+
+function renderFarmPlots(body, screen) {
+  closeFarmMap();
+  const {profile,plots,thresholds}=screen.data;
+  const farmer=node(profile.id);
+  body.innerHTML=`<header class="gis-list-head"><div><h2>${esc(profile.name)}</h2><p>${[profile.village,farmer?.code].filter(Boolean).map(esc).join(" · ")}</p></div>
+    <button class="secondary" data-crop-diary>Open crop diary</button></header>`;
+  body.querySelector("[data-crop-diary]").onclick=()=>{
+    current=profile.id;view="overview";query="";crop="";season="";render();
+  };
+  if(!plots.length){body.insertAdjacentHTML("beforeend","<p>No GIS plots linked to this farmer yet.</p>");return}
+  const index=Math.max(0,plots.findIndex(p=>p.id===screen.plot)),plot=plots[index];
+  screen.plot=plot.id;
+  const latest=plot.readings.at(-1),[color,band]=plotBand(latest?.score,thresholds);
+  body.insertAdjacentHTML("beforeend",`<label class="farm-picker">Farm plot<select>${plots.map((p,i)=>`<option value="${i}" ${i===index?"selected":""}>${esc(p.id)} · ${fmt(p.areaAcres)} acres</option>`).join("")}</select></label>
+    <p>${[plot.village,plot.district,plot.state].filter(Boolean).map(esc).join(" · ")}</p>
+    <div class="farm-map" aria-label="Farm boundaries, coloured by latest health score"></div>
+    <p class="farm-score" style="--band:${color}">${band} · ${gisHealth(latest?.score)}${latest?" · "+esc(latest.date):""}</p>
+    <p>Plot alerts: ${[latest?.score<thresholds.low?"Low health score":"",plot.inactive?`No recorded activity in the last ${thresholds.inactivityDays} days`:""].filter(Boolean).join(" · ")||"None"}</p>
+    <div class="farm-sections"><section><h3>Crop seasons</h3>${plot.seasons.map(c=>`<p><b>${esc(c.name)}</b> · ${esc(c.season)}<br>Sown ${esc(c.sown)}${c.harvest?" · Expected harvest "+esc(c.harvest):""}</p>`).join("")||"<p>No crop seasons recorded.</p>"}</section>
+    <section><h3>Activity timeline</h3>${plot.activities.map(a=>`<p><b>${esc(a.kind)}</b> · ${esc(a.date)}${a.notes?"<br>"+esc(a.notes):""}</p>`).join("")||"<p>No activities recorded.</p>"}</section>
+    <section><h3>Health history</h3>${healthTrend(plot.readings)}</section></div>`);
+  function select(i){screen.plot=plots[i].id;renderFarmPlots(body,screen)}
+  body.querySelector("select").onchange=e=>select(Number(e.target.value));
+  const target=body.querySelector(".farm-map");
+  if(!window.L){target.textContent="Plot map is unavailable.";return}
+  farmMap=L.map(target,{maxZoom:20,scrollWheelZoom:false,attributionControl:false});
+  L.control.scale({imperial:false}).addTo(farmMap);
+  plots.forEach((p,i)=>{
+    const layer=L.geoJSON(p.geometry,{style:{
+      color:i===index?"#19382e":"#637368",weight:i===index?3:1,
+      fillColor:plotBand(p.readings.at(-1)?.score,thresholds)[0],fillOpacity:0.77
+    }}).addTo(farmMap);
+    layer.on("click",()=>{if(i!==index)select(i)});
+    if(i===index)farmMap.fitBounds(layer.getBounds(),{padding:[22,22],maxZoom:18});
+  });
 }
 
 // src/browser/members.js

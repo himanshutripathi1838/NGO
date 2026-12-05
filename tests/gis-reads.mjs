@@ -5,8 +5,8 @@ import {readGis} from '../lib/gis/read.mjs';
 // Run against an isolated database initialized with 001-foundation.sql and seed.sql.
 export async function checkGisReads(query) {
   const portal = new DatabaseSync(':memory:');
-  portal.exec('CREATE TABLE accounts(id TEXT PRIMARY KEY,parent_id TEXT,role INTEGER,name TEXT)');
-  const insert=portal.prepare('INSERT INTO accounts VALUES(?,?,?,?)');
+  portal.exec('CREATE TABLE accounts(id TEXT PRIMARY KEY,parent_id TEXT,role INTEGER,name TEXT,village TEXT)');
+  const insert=portal.prepare('INSERT INTO accounts(id,parent_id,role,name) VALUES(?,?,?,?)');
   for(const [id,parent,role] of [
     ['root',null,0],['A','root',1],['B','root',1],['F','A',2],['C','F',3],
     ['demo-farmer-1','C',4],['demo-farmer-2','C',4],['demo-farmer-10','F',4],
@@ -32,6 +32,16 @@ export async function checkGisReads(query) {
     await assert.rejects(read('hierarchy/children/F2','A'),{status:403});
     await assert.rejects(read('location/states/up/districts','C'),{status:403});
     assert.deepEqual((await read('location/states','unmapped')).items,[]);
+    const detail=await read('farmers/demo-farmer-10','A');
+    assert.equal(detail.plots.length,2);
+    assert.equal(detail.plots[0].geometry.type,'MultiPolygon');
+    assert.equal(detail.plots[0].readings.length,3);
+    assert.equal(detail.plots[0].seasons.length,1);
+    assert.equal(detail.plots[0].activities.length,1);
+    assert.equal((await read('farmers/demo-farmer-1','C')).plots[0].readings.length,0);
+    assert.deepEqual((await read('farmers/unmapped','unmapped')).plots,[]);
+    await assert.rejects(read('farmers/demo-farmer-10','C'),{status:403});
+    await assert.rejects(read('farmers/demo-farmer-1','B'),{status:403});
     assert.equal((await read('summary','root')).plots,5);
   } finally {portal.close()}
 }

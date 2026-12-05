@@ -5442,3 +5442,11 @@ dialog[open] {
  .gis-table tbody td {display:flex;align-items:baseline;justify-content:space-between;gap:1rem;border:0;padding:.3rem .5rem;}
  .gis-table td::before {content:attr(data-label);color:#50695a;}
 }
+
+.farm-map {height:clamp(240px,40vh,420px);width:100%;border-radius:14px;border:1px solid #c8d8cb;isolation:isolate;background:#eef3ed;}
+.farm-picker {display:grid;gap:.4rem;max-width:25rem;}
+.farm-score {border-left:4px solid var(--band);padding-left:.65rem;font-weight:700;}
+.farm-sections {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));gap:.8rem;}
+.farm-sections section {padding:1rem;background:#f5f8f3;border-radius:12px;min-width:0;overflow-wrap:anywhere;}
+.farm-sections h3 {margin:0 0 .75rem;}
+.farm-trend {width:100%;height:auto;}

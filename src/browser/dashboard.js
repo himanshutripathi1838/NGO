@@ -83,6 +83,7 @@ function canEditFarmer(n) {
 }
 
 function render() {
+  closeFarmMap();
   if (!state) return;
   let u = state.user,
     n = node(current),

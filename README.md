@@ -81,3 +81,9 @@ To run the GIS read regression against a dedicated seeded PostGIS database, set 
 ### GIS dashboard (Phase 4)
 
 Open **Khet ki health** from the desktop sidebar or mobile menu. Overview shows enrolled and mapped counts, plotted acres, weighted health and alert plots. Locations follows plot geography from state to farmer. Hierarchy lists the current account's direct children, including direct FPO farmers, with descendant totals. Select a farmer to open their existing crop diary. Each listing supports name search, paging and breadcrumb navigation. The UI reads the Phase 3 API and shows unavailable data or missing readings explicitly.
+
+### Farmer plot detail (Phase 5)
+
+Select a farmer under **Khet ki health → Locations / Hierarchy**, or open **Khet ki health** as a farmer. The portal requests `GET /api/gis/farmers/{portalFarmerId}` after checking the current branch. Plot boundaries render locally with Leaflet. Colour represents the latest plot-level reading; the map does not display satellite imagery or within-plot prescription zones. Select a plot to see its location, acres, seasons, sowing/expected harvest dates, activities, alerts, and dated score history. Unmapped farmers can still open their crop diary.
+
+Optional server environment settings: `GIS_LOW_SCORE` (default 40), `GIS_HEALTHY_SCORE` (70), and `GIS_INACTIVE_DAYS` (15). Scores below the first threshold are red, scores below the second yellow, higher scores green, and missing scores grey. Summary and detail alerts use the same settings.

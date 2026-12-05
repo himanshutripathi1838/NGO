@@ -722,6 +722,8 @@ export function createApp({
       const files = {
         "/": "index.html",
         "/index.html": "index.html",
+        "/vendor/leaflet/leaflet.js": "vendor/leaflet/leaflet.js",
+        "/vendor/leaflet/leaflet.css": "vendor/leaflet/leaflet.css",
         "/app.js": "app.js",
         "/style.css": "style.css",
         "/agridoot-mark.png": "agridoot-mark.png",
