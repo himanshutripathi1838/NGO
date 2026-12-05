@@ -1,0 +1,10 @@
+*
+!package.json
+!package-lock.json
+!public/
+!public/**
+!api/
+!api/**
+!lib/
+!lib/**
+!cloud-server.mjs

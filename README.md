@@ -37,3 +37,18 @@ Run `npm test` to exercise the local and cloud account, hierarchy and crop workf
 Set `RESEND_API_KEY` and `OTP_FROM_EMAIL` in the Render service environment (or the environment of the local server). Use a sending API key and a sender address on a domain verified in Resend. Restart the service after changing its environment.
 
 NGO, FPO and CRP invitations require a six-digit code delivered to the contact email. The code expires after ten minutes. A new code can be requested after one minute. Farmer accounts use the village-based form.
+## GIS database (Phase 1)
+
+The portal owns authentication, branch permissions and the root admin account. The separate GIS database stores plot boundaries and observations. Its synthetic organization and farmer IDs are demo identifiers. Production imports will need a verified mapping to portal accounts before any GIS data is served.
+
+For an isolated local setup, set `GIS_DB_PASSWORD` in your shell, then run:
+
+```sh
+docker compose up --build -d
+docker compose exec db psql -v ON_ERROR_STOP=1 -U agridoot -d agridoot_gis -f /gis/seed.sql
+docker compose exec db psql -v ON_ERROR_STOP=1 -U agridoot -d agridoot_gis -f /gis/check-demo.sql
+```
+
+The [foundation migration](db/gis/migrations/001-foundation.sql) runs when the database volume is first initialized. Run the [demo seed](db/gis/seed.sql) once in a fresh development database. It creates 2 states, 4 districts, 8 villages, 2 NGOs, 6 FPOs, 24 CRPs, 240 farmers and 264 plots. The checks include a directly linked FPO farmer and a plot awaiting its first reading. Open the portal on localhost port 5180 and use its existing first-run flow for the local admin. PostgreSQL is available on localhost port 5433.
+
+Farmers have a home village and each plot has its own village. Composite foreign keys keep NGO, FPO and optional CRP assignments consistent. Plot summaries use the latest score per plot and exclude missing scores from the weighted-health denominator. Refresh `gis.plot_summary` first and then `gis.scope_summary` in the same transaction after imports. Dashboard endpoints, maps and the real app connection belong to subsequent phases.

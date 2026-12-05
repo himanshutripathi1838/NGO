@@ -1,0 +1,31 @@
+services:
+  db:
+    image: postgis/postgis:16-3.5
+    environment:
+      POSTGRES_DB: agridoot_gis
+      POSTGRES_USER: agridoot
+      POSTGRES_PASSWORD: ${GIS_DB_PASSWORD:?Set GIS_DB_PASSWORD in your environment}
+    ports:
+      - "127.0.0.1:5433:5432"
+    volumes:
+      - gis_data:/var/lib/postgresql/data
+      - ./db/gis/migrations/001-foundation.sql:/docker-entrypoint-initdb.d/001-foundation.sql:ro
+      - ./db/gis:/gis:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U agridoot -d agridoot_gis"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+  app:
+    build: .
+    ports:
+      - "127.0.0.1:5180:10000"
+    environment:
+      TURSO_DATABASE_URL: file:/portal/portal.sqlite
+      RESEND_API_KEY: ${RESEND_API_KEY:-}
+      OTP_FROM_EMAIL: ${OTP_FROM_EMAIL:-}
+    volumes:
+      - portal_data:/portal
+volumes:
+  gis_data:
+  portal_data:
