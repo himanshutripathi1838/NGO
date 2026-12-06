@@ -1176,6 +1176,7 @@ function newGisScreen() {
   return {
     user: state.user.id,
     tab: "summary",
+    demo: state.gisDemoAvailable === true,
     farmer: state.user.role===4?state.user.id:null,
     plot:null,
     trail: [],
@@ -1302,7 +1303,8 @@ async function loadGis(silent = false) {
     root.querySelector(".gis-body").innerHTML =
       '<p role="status">Loading GIS data…</p>';
   try {
-    const data = await api(gisEndpoint(s));
+    const endpoint = gisEndpoint(s);
+    const data = await api(s.demo ? endpoint.replace("gis/", "gis-demo/") : endpoint);
     if (ticket !== s.request || !root.isConnected) return;
     if (silent && s.data && JSON.stringify(s.data) === JSON.stringify(data))
       return;
@@ -1351,11 +1353,14 @@ function mountGis() {
       .join("")}</nav>
     ${s.trail.length ? `<nav class="gis-trail" aria-label="GIS path"><button data-gis-depth="0">${gisTabs[s.tab]}</button>${s.trail.map((n, i) => `<span>›</span>${i === s.trail.length - 1 ? `<b>${esc(n.name)}</b>` : `<button data-gis-depth="${i + 1}">${esc(n.name)}</button>`}`).join("")}</nav>` : ""}
     ${s.farmer && state.user.role!==4?'<button class="gis-link" data-farm-back>← Back to list</button>':state.user.role===4&&!s.farmer?'<button class="gis-link" data-own-farms>My plots →</button>':''}
+    <button class="secondary" data-demo-toggle>${s.demo ? "Show imported GIS data" : "Show demo GIS data"}</button>
+    ${s.demo ? '<p role="status">Demo data · Sample boundaries, crops and health scores.</p>' : ""}
     <div class="gis-body"></div></section>`;
   const root = content.firstElementChild;
   root.onclick = (e) => {
     const b = e.target.closest("button");
     if (!b) return;
+    if(b.hasAttribute("data-demo-toggle")){s.demo=!s.demo;s.data=null;s.trail=[];s.plot=null;s.page=0;mountGis();return}
     if (b.hasAttribute("data-gis-retry")) {
       loadGis();
       return;
@@ -1407,6 +1412,7 @@ function loadWorkbookLibrary(){
   return workbookLoader;
 }
 async function exportGisRows(title,headers,rows,format){
+  if(gisScreen?.demo)title="demo-"+title;
   if(format==="xlsx"){
     const {Workbook}=await loadWorkbookLibrary(),book=new Workbook();
     const sheet=book.addWorksheet("GIS");sheet.addRow(headers);sheet.addRows(rows);
@@ -1540,7 +1546,7 @@ function renderFarmPlots(body, screen) {
 
 // src/browser/members.js
 const villageField =
-  '<label>Village name *<input name="village" required maxlength="100"></label>';
+  '<label>Village name *<input name="village" required maxlength="100"></label><label class="wide" data-demo-field><span><input type="checkbox" name="demoGis" value="yes" checked> Add demo GIS plots and health</span><small>3 sample plots with crops, activities and health readings.</small></label>';
 function addMember() {
   const contactFields =
     '<label>Contact person name *<input name="contactName" autocomplete="name" required maxlength="100"></label><label>Email address *<input name="email" type="email" autocomplete="email" required maxlength="254"></label>' +
@@ -1608,6 +1614,7 @@ function addMember() {
     select.onchange = () => {
       const grid = form.querySelector(".form-grid");
       grid.querySelector("[data-email-code]")?.parentElement.remove();
+      grid.querySelector("[data-demo-field]")?.remove();
       grid
         .querySelectorAll(
           '[name="contactName"],[name="email"],[name="village"]',

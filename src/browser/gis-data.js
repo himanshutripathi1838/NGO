@@ -13,6 +13,7 @@ function loadWorkbookLibrary(){
   return workbookLoader;
 }
 async function exportGisRows(title,headers,rows,format){
+  if(gisScreen?.demo)title="demo-"+title;
   if(format==="xlsx"){
     const {Workbook}=await loadWorkbookLibrary(),book=new Workbook();
     const sheet=book.addWorksheet("GIS");sheet.addRow(headers);sheet.addRows(rows);

@@ -1,6 +1,7 @@
 import {importGisFiles} from "../lib/gis/import.mjs";
 import { readGis } from "../lib/gis/read.mjs";
 import { gisFarmerScope, gisScopePath } from "../lib/gis/access.mjs";
+import { demoGisTable, hasDemoGis, saveDemoGis, readDemoGis } from "../lib/gis/demo.mjs";
 import { otpTable, memberEmailRequired, memberEmailVerification } from "../lib/member-email.mjs";
 import { accountDetails } from "../lib/account-details.mjs";
 import { memberRole } from "../lib/member-role.mjs";
@@ -106,6 +107,7 @@ function init() {
     await database().batch(
       [
         otpTable,
+        demoGisTable,
         "CREATE TABLE IF NOT EXISTS accounts(id TEXT PRIMARY KEY,parent_id TEXT REFERENCES accounts(id),role INTEGER NOT NULL CHECK(role BETWEEN 0 AND 4),name TEXT NOT NULL,phone TEXT NOT NULL UNIQUE,code TEXT NOT NULL UNIQUE,password_hash TEXT,active INTEGER NOT NULL DEFAULT 1 CHECK(active IN(0,1)),version INTEGER NOT NULL DEFAULT 1,created_at INTEGER NOT NULL)",
         "CREATE UNIQUE INDEX IF NOT EXISTS one_root ON accounts(role) WHERE role=0",
         "CREATE INDEX IF NOT EXISTS account_parent ON accounts(parent_id)",
@@ -446,7 +448,11 @@ export default async function handler(req, res) {
       const {files}=await body(req);
       return send(res,200,await importGisFiles(all,files));
     }
-    const gisScope = gisScopePath.exec(path);
+    if (req.method === "GET" && path.startsWith("/api/gis-demo/")) {
+          const result = await readDemoGis(path.replace("/api/gis-demo/", "/api/gis/"), all, a.id);
+          if (result !== undefined) return send(res, 200, result);
+        }
+        const gisScope = gisScopePath.exec(path);
     if (gisScope && req.method === "GET") {
       const scope = await gisFarmerScope(all, a.id, gisScope[1]);
       return send(res, 200, scope);
@@ -470,6 +476,7 @@ export default async function handler(req, res) {
       return send(res, 200, {
         user: publicAccount(a),
         csrf: s.csrf,
+          gisDemoAvailable: await hasDemoGis(all, a.id),
           memberEmailRequired: memberEmailRequired(Date.now()),
         nodes: members.map(publicAccount),
         crops,
@@ -503,6 +510,7 @@ export default async function handler(req, res) {
       if (requestCode) return send(res, 200, sent);
       let child = await createAccount(d, a.id, role),
         raw = await invitation(child.id);
+      if (role === 4 && d.demoGis === "yes") await saveDemoGis(run, publicAccount(child));
       await audit(a.id, "member_added", child.id);
       return send(res, 201, {
         member: publicAccount(child),

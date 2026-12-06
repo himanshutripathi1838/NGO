@@ -1,5 +1,5 @@
 const villageField =
-  '<label>Village name *<input name="village" required maxlength="100"></label>';
+  '<label>Village name *<input name="village" required maxlength="100"></label><label class="wide" data-demo-field><span><input type="checkbox" name="demoGis" value="yes" checked> Add demo GIS plots and health</span><small>3 sample plots with crops, activities and health readings.</small></label>';
 function addMember() {
   const contactFields =
     '<label>Contact person name *<input name="contactName" autocomplete="name" required maxlength="100"></label><label>Email address *<input name="email" type="email" autocomplete="email" required maxlength="254"></label>' +
@@ -67,6 +67,7 @@ function addMember() {
     select.onchange = () => {
       const grid = form.querySelector(".form-grid");
       grid.querySelector("[data-email-code]")?.parentElement.remove();
+      grid.querySelector("[data-demo-field]")?.remove();
       grid
         .querySelectorAll(
           '[name="contactName"],[name="email"],[name="village"]',

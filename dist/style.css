@@ -5453,3 +5453,5 @@ dialog[open] {
 
 .gis-controls {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,150px),1fr));gap:.75rem;margin:1rem 0;}
 .gis-controls label {display:grid;gap:.3rem;}
+[data-demo-field] span { display:flex; align-items:center; gap:10px; }
+[data-demo-field] input[type="checkbox"] { width:18px; height:18px; flex:none; margin:0; }

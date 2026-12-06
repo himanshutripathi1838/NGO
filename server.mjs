@@ -1,6 +1,7 @@
 import {importGisFiles} from "./lib/gis/import.mjs";
 import { readGis } from "./lib/gis/read.mjs";
 import { gisFarmerScope, gisScopePath } from "./lib/gis/access.mjs";
+import { demoGisTable, hasDemoGis, saveDemoGis, readDemoGis } from "./lib/gis/demo.mjs";
 import { otpTable, memberEmailRequired, memberEmailVerification } from "./lib/member-email.mjs";
 import { accountDetails } from "./lib/account-details.mjs";
 import { memberRole } from "./lib/member-role.mjs";
@@ -86,7 +87,7 @@ export function createApp({
 } = {}) {
   if (dbPath !== ":memory:") mkdirSync(dirname(dbPath), { recursive: true });
   const db = new DatabaseSync(dbPath);
-  db.exec(`PRAGMA foreign_keys=ON; ${otpTable}; PRAGMA journal_mode=WAL; PRAGMA busy_timeout=5000;
+  db.exec(`PRAGMA foreign_keys=ON; ${otpTable}; ${demoGisTable}; PRAGMA journal_mode=WAL; PRAGMA busy_timeout=5000;
  CREATE TABLE IF NOT EXISTS accounts(id TEXT PRIMARY KEY,parent_id TEXT REFERENCES accounts(id),role INTEGER NOT NULL CHECK(role BETWEEN 0 AND 4),name TEXT NOT NULL,phone TEXT NOT NULL UNIQUE,code TEXT NOT NULL UNIQUE,password_hash TEXT,active INTEGER NOT NULL DEFAULT 1 CHECK(active IN(0,1)),version INTEGER NOT NULL DEFAULT 1,created_at INTEGER NOT NULL);
  CREATE UNIQUE INDEX IF NOT EXISTS one_root ON accounts(role) WHERE role=0;
  CREATE INDEX IF NOT EXISTS account_parent ON accounts(parent_id);
@@ -476,6 +477,10 @@ export function createApp({
           const {files}=await body(req,1024*1024);
           return json(res,200,await importGisFiles(all,files));
         }
+        if (req.method === "GET" && path.startsWith("/api/gis-demo/")) {
+          const result = await readDemoGis(path.replace("/api/gis-demo/", "/api/gis/"), all, a.id);
+          if (result !== undefined) return json(res, 200, result);
+        }
         const gisScope = gisScopePath.exec(path);
         if (gisScope && req.method === "GET") {
           const scope = await gisFarmerScope(all, a.id, gisScope[1]);
@@ -499,6 +504,7 @@ export function createApp({
           return json(res, 200, {
             user: publicAccount(a),
             csrf: s.csrf,
+          gisDemoAvailable: await hasDemoGis(all, a.id),
           memberEmailRequired: memberEmailRequired(clock()),
             nodes: members.map(publicAccount),
             crops,
@@ -532,6 +538,7 @@ export function createApp({
           if (requestCode) return json(res, 200, sent);
           let result = tx(() => {
             let child = createAccount(d, a.id, role);
+            if (role === 4 && d.demoGis === "yes") saveDemoGis(run, publicAccount(child));
             let raw = invitation(child.id);
             audit(a.id, "member_added", child.id);
             return { member: publicAccount(child), activationToken: raw };
