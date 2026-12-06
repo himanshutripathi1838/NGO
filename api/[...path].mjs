@@ -1,7 +1,7 @@
 import {importGisFiles} from "../lib/gis/import.mjs";
 import { readGis } from "../lib/gis/read.mjs";
 import { gisFarmerScope, gisScopePath } from "../lib/gis/access.mjs";
-import { otpTable, memberEmailVerification } from "../lib/member-email.mjs";
+import { otpTable, memberEmailRequired, memberEmailVerification } from "../lib/member-email.mjs";
 import { accountDetails } from "../lib/account-details.mjs";
 import { memberRole } from "../lib/member-role.mjs";
 import { createClient } from "@libsql/client";
@@ -470,6 +470,7 @@ export default async function handler(req, res) {
       return send(res, 200, {
         user: publicAccount(a),
         csrf: s.csrf,
+          memberEmailRequired: memberEmailRequired(Date.now()),
         nodes: members.map(publicAccount),
         crops,
         logs,

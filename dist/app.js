@@ -1543,7 +1543,8 @@ const villageField =
   '<label>Village name *<input name="village" required maxlength="100"></label>';
 function addMember() {
   const contactFields =
-    '<label>Contact person name *<input name="contactName" autocomplete="name" required maxlength="100"></label><label>Email address *<input name="email" type="email" autocomplete="email" required maxlength="254"></label><div class="wide"><button type="button" class="secondary" data-email-code>Send email code</button><p role="status" data-email-status></p><label>Email verification code *<input name="otp" required inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6"></label><input type="hidden" name="challenge"></div>';
+    '<label>Contact person name *<input name="contactName" autocomplete="name" required maxlength="100"></label><label>Email address *<input name="email" type="email" autocomplete="email" required maxlength="254"></label>' +
+    (state.memberEmailRequired === false ? '' : '<div class="wide"><button type="button" class="secondary" data-email-code>Send email code</button><p role="status" data-email-status></p><label>Email verification code *<input name="otp" required inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6"></label><input type="hidden" name="challenge"></div>');
   const isFpo = state.user.role === 2;
   const choice = isFpo
     ? '<label>Account type *<select name="accountType" required><option value="">Choose account type</option><option value="crp">CRP</option><option value="farmer">Farmer (direct to FPO)</option></select></label>'

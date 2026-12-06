@@ -1,5 +1,6 @@
 /* In-process mailbox for isolated tests. Requests never reach an email provider. */
 export function testMailbox() {
+  process.env.MEMBER_EMAIL_MODE = 'required';
   const fetchOriginal = globalThis.fetch;
   const inbox = new Map();
   process.env.RESEND_API_KEY = 'local-test-secret';
