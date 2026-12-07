@@ -167,56 +167,22 @@ function mountDemoFarmMap(body, screen, plots, index) {
     <div class="demo-analysis-scale" aria-live="polite"></div><div class="demo-analysis-detail" ${settings.expanded ? "" : "hidden"}></div>
     <p class="demo-analysis-note">Demo values and boundaries are simulated. Satellite imagery is a background reference.</p>`;
   body.querySelector(".farm-map").replaceWith(wrapper);
-  const map = (farmMap = L.map(wrapper.querySelector(".farm-map"), {
-    maxZoom: 20,
-    zoomSnap: 0.25,
-    scrollWheelZoom: false,
-  }));
-  L.control.scale({ imperial: false }).addTo(map);
-  const basemap = L.tileLayer(
-    "https://services.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}",
-    {
-      maxNativeZoom: 19,
-      maxZoom: 20,
-      attribution:
-        "Imagery © Esri, Maxar, Earthstar Geographics, and the GIS User Community",
-    },
-  ).addTo(map);
-  basemap.on("tileerror", () => {
-    wrapper.querySelector(".demo-map-caption").textContent =
-      "Sample index tiles · basemap unavailable";
+  const bounds=farmBounds(plot.geometry);
+  const map=farmMap=mountMapcnFarm(wrapper.querySelector(".farm-map"),{
+    plots:plots.map(p=>({id:p.id,geometry:p.geometry,color:"#bfd8a6"})),
+    selected:index,bounds:bounds.array,demo:true,
+    onSelect:i=>{screen.plot=plots[i].id;renderFarmPlots(body,screen)},
+    onError:()=>{wrapper.querySelector(".demo-map-caption").textContent="Sample index tiles · basemap unavailable"}
   });
-  let bounds;
-  plots.forEach((p, i) => {
-    const boundary = L.geoJSON(p.geometry, {
-      style: {
-        color: i === index ? "#fff" : "#bfd8a6",
-        weight: i === index ? 3 : 1,
-        fillOpacity: 0,
-      },
-    }).addTo(map);
-    if (i === index) bounds = boundary.getBounds();
-    boundary.on("click", () => {
-      if (i !== index) {
-        screen.plot = p.id;
-        renderFarmPlots(body, screen);
-      }
-    });
-  });
-  const fit = () => map.fitBounds(bounds, { padding: [30, 30], maxZoom: 20 });
-  fit();
-  wrapper.querySelector(".demo-fit").onclick = fit;
-  let overlay;
+  wrapper.querySelector(".demo-fit").onclick=()=>map.fit();
   function draw() {
     const layer = demoFarmIndices.find((l) => l.id === settings.layer);
     const readingIndex = settings.dates[plot.id] ?? plot.readings.length - 1;
     const raster = demoFarmRaster(plot, layer, readingIndex);
-    if (overlay) map.removeLayer(overlay);
-    overlay = L.imageOverlay(
-      demoFarmImage(raster, layer, plot.geometry, bounds),
-      bounds,
-      { opacity: settings.opacity / 100, interactive: false },
-    ).addTo(map);
+    map.setRaster({
+      url:demoFarmImage(raster,layer,plot.geometry,bounds),
+      coordinates:bounds.coordinates,opacity:settings.opacity/100
+    });
     const low = raster.values.filter((v) => v < 0.4).length;
     const high = raster.values.filter((v) => v >= 0.7).length;
     const counts = [low, raster.values.length - low - high, high];
@@ -239,7 +205,7 @@ function mountDemoFarmMap(body, screen, plots, index) {
   };
   wrapper.querySelector("[data-analysis-opacity]").oninput = (e) => {
     settings.opacity = Number(e.target.value);
-    overlay.setOpacity(settings.opacity / 100);
+    map.setOpacity(settings.opacity / 100);
     wrapper.querySelector("output").textContent = settings.opacity + "%";
   };
   wrapper.querySelector("[data-analysis-button]").onclick = (e) => {

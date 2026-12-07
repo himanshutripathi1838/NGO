@@ -1,4 +1,6 @@
-import { cp, readFile, writeFile } from "node:fs/promises";
+import {fileURLToPath} from "node:url";
+import {build} from "esbuild";
+import { cp, readFile, writeFile, mkdir } from "node:fs/promises";
 
 const root = new URL("../", import.meta.url);
 // Classic scripts share dashboard state. Run the startup code after all features.
@@ -9,6 +11,7 @@ const features = [
   "reports",
   "gis",
   "gis-data",
+  "mapcn",
   "farms",
   "demo-analysis",
   "members",
@@ -29,9 +32,20 @@ await writeFile(
     sections.join("\n\n") +
     "\n",
 );
-for (const name of ["dist/leaflet.js", "dist/leaflet.css", "LICENSE"]) {
-  await cp(new URL("node_modules/leaflet/"+name,root), new URL("public/vendor/leaflet/"+name.split("/").pop(),root));
-}
+await mkdir(new URL("public/vendor/mapcn/",root),{recursive:true});
+await build({
+  entryPoints:[fileURLToPath(new URL("src/mapcn/farm-map.tsx",root))],
+  absWorkingDir:fileURLToPath(root),
+  outfile:"public/vendor/mapcn/farm-map.js",
+  bundle:true,minify:true,format:"iife",platform:"browser",jsx:"automatic",
+  define:{"process.env.NODE_ENV":'"production"'}
+});
+await build({
+  entryPoints:["node_modules/maplibre-gl/dist/maplibre-gl-worker.mjs"],
+  outfile:"public/vendor/mapcn/worker.js",bundle:true,minify:true,format:"esm",platform:"browser"
+});
+await cp(new URL("src/mapcn/LICENSE",root),new URL("public/vendor/mapcn/LICENSE",root));
+await cp(new URL("node_modules/maplibre-gl/LICENSE.txt",root),new URL("public/vendor/mapcn/MAPLIBRE-LICENSE.txt",root));
 for (const name of ["dist/exceljs.min.js", "LICENSE"]) {
   await cp(new URL("node_modules/exceljs/"+name,root), new URL("public/vendor/exceljs/"+name.split("/").pop(),root));
 }

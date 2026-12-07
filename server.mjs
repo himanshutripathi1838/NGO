@@ -345,7 +345,7 @@ export function createApp({
       );
       res.setHeader(
         "Content-Security-Policy",
-        "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self' data:; img-src 'self' data: https://services.arcgisonline.com; connect-src 'self'; object-src 'none'; media-src 'none'; worker-src 'none'; frame-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'",
+        "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self' data:; img-src 'self' data: https://services.arcgisonline.com; connect-src 'self' data: https://services.arcgisonline.com; object-src 'none'; media-src 'none'; worker-src 'self'; frame-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'",
       );
       const origin = `http://127.0.0.1:${server.address()?.port}`,
         local = `http://localhost:${server.address()?.port}`;
@@ -740,8 +740,9 @@ export function createApp({
       const files = {
         "/": "index.html",
         "/index.html": "index.html",
-        "/vendor/leaflet/leaflet.js": "vendor/leaflet/leaflet.js",
-        "/vendor/leaflet/leaflet.css": "vendor/leaflet/leaflet.css",
+        "/vendor/mapcn/farm-map.js": "vendor/mapcn/farm-map.js",
+        "/vendor/mapcn/farm-map.css": "vendor/mapcn/farm-map.css",
+        "/vendor/mapcn/worker.js": "vendor/mapcn/worker.js",
         "/vendor/exceljs/exceljs.min.js": "vendor/exceljs/exceljs.min.js",
         "/app.js": "app.js",
         "/style.css": "style.css",

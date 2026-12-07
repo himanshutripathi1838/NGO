@@ -1492,6 +1492,89 @@ function mountGisImport(body){
   };
 }
 
+// src/browser/mapcn.js
+let mapcnBundle;
+function loadMapcn() {
+  if (window.MapcnFarm) return Promise.resolve(window.MapcnFarm);
+  mapcnBundle ??= new Promise((resolve, reject) => {
+    const script = document.createElement("script");
+    script.src = "/vendor/mapcn/farm-map.js?v=20261207";
+    script.onload = () => resolve(window.MapcnFarm);
+    script.onerror = () => {
+      mapcnBundle = null;
+      script.remove();
+      reject(Error("Farm map could not load. Reload and try again."));
+    };
+    document.head.append(script);
+  });
+  return mapcnBundle;
+}
+
+function farmBounds(geometry) {
+  const rings =
+    geometry.type === "MultiPolygon"
+      ? geometry.coordinates.flat()
+      : geometry.coordinates;
+  const points = rings.flat();
+  const west = Math.min(...points.map((p) => p[0])),
+    east = Math.max(...points.map((p) => p[0]));
+  const south = Math.min(...points.map((p) => p[1])),
+    north = Math.max(...points.map((p) => p[1]));
+  return {
+    getWest: () => west,
+    getEast: () => east,
+    getSouth: () => south,
+    getNorth: () => north,
+    array: [
+      [west, south],
+      [east, north],
+    ],
+    coordinates: [
+      [west, north],
+      [east, north],
+      [east, south],
+      [west, south],
+    ],
+  };
+}
+
+function mountMapcnFarm(target, options) {
+  let instance,
+    removed = false,
+    raster,
+    opacity;
+  loadMapcn()
+    .then((library) => {
+      if (removed || !target.isConnected) return;
+      instance = library.mount(target, options);
+      if (raster) instance.setRaster(raster);
+      if (opacity !== undefined) instance.setOpacity(opacity);
+    })
+    .catch((error) => {
+      if (!removed) {
+        target.textContent = error.message;
+        target.setAttribute("role", "alert");
+      }
+    });
+  return {
+    remove() {
+      removed = true;
+      instance?.remove();
+    },
+    fit() {
+      instance?.fit();
+    },
+    setRaster(value) {
+      raster = value;
+      instance?.setRaster(value);
+    },
+    setOpacity(value) {
+      opacity = value;
+      instance?.setOpacity(value);
+    },
+  };
+}
+
 // src/browser/farms.js
 let farmMap;
 function closeFarmMap() {
@@ -1517,14 +1600,14 @@ function healthTrend(readings) {
     <path d="M10 12 H310 M10 50 H310 M10 88 H310" stroke="#dbe7df" fill="none"/>
     <polyline fill="none" stroke="#16744b" stroke-width="3" points="${points.map(p=>p.x+","+p.y).join(" ")}"/>
     <circle cx="${last.x}" cy="${last.y}" r="4" fill="#10492d"/></svg>
-    <details><summary>Readings (${readings.length})</summary><ul>${readings.slice().reverse().map(r=>`<li>${esc(r.date)} Â· ${gisHealth(r.score)}</li>`).join("")}</ul></details>`;
+    <details><summary>Readings (${readings.length})</summary><ul>${readings.slice().reverse().map(r=>`<li>${esc(r.date)} · ${gisHealth(r.score)}</li>`).join("")}</ul></details>`;
 }
 
 function renderFarmPlots(body, screen) {
   closeFarmMap();
   const {profile,plots,thresholds}=screen.data;
   const farmer=node(profile.id);
-  body.innerHTML=`<header class="gis-list-head"><div><h2>${esc(profile.name)}</h2><p>${[profile.village,farmer?.code].filter(Boolean).map(esc).join(" Â· ")}</p></div>
+  body.innerHTML=`<header class="gis-list-head"><div><h2>${esc(profile.name)}</h2><p>${[profile.village,farmer?.code].filter(Boolean).map(esc).join(" · ")}</p></div>
     <button class="secondary" data-crop-diary>Open crop diary</button></header>`;
   body.querySelector("[data-crop-diary]").onclick=()=>{
     current=profile.id;view="overview";query="";crop="";season="";render();
@@ -1536,28 +1619,21 @@ function renderFarmPlots(body, screen) {
   const index=Math.max(0,plots.findIndex(p=>p.id===screen.plot)),plot=plots[index];
   screen.plot=plot.id;
   const latest=plot.readings.at(-1),[color,band]=plotBand(latest?.score,thresholds);
-  body.insertAdjacentHTML("beforeend",`<label class="farm-picker">Farm plot<select>${plots.map((p,i)=>`<option value="${i}" ${i===index?"selected":""}>${esc(screen.data.demo ? "Demo Farm "+(i+1)+" · "+(p.seasons[0]?.name||"Plot") : p.id)} Â· ${fmt(p.areaAcres)} acres</option>`).join("")}</select></label>
-    <p>${[plot.village,plot.district,plot.state].filter(Boolean).map(esc).join(" Â· ")}</p>
+  body.insertAdjacentHTML("beforeend",`<label class="farm-picker">Farm plot<select>${plots.map((p,i)=>`<option value="${i}" ${i===index?"selected":""}>${esc(screen.data.demo ? "Demo Farm "+(i+1)+" · "+(p.seasons[0]?.name||"Plot") : p.id)} · ${fmt(p.areaAcres)} acres</option>`).join("")}</select></label>
+    <p>${[plot.village,plot.district,plot.state].filter(Boolean).map(esc).join(" · ")}</p>
     <div class="farm-map" aria-label="Farm boundaries, coloured by latest health score"></div>
-    <p class="farm-score" style="--band:${color}">${band} Â· ${gisHealth(latest?.score)}${latest?" Â· "+esc(latest.date):""}</p>
-    <p>Plot alerts: ${[latest?.score<thresholds.low?"Low health score":"",plot.inactive?`No recorded activity in the last ${thresholds.inactivityDays} days`:""].filter(Boolean).join(" Â· ")||"None"}</p>
-    <div class="farm-sections"><section><h3>Crop seasons</h3>${plot.seasons.map(c=>`<p><b>${esc(c.name)}</b> Â· ${esc(c.season)}<br>Sown ${esc(c.sown)}${c.harvest?" Â· Expected harvest "+esc(c.harvest):""}</p>`).join("")||"<p>No crop seasons recorded.</p>"}</section>
-    <section><h3>Activity timeline</h3>${plot.activities.map(a=>`<p><b>${esc(a.kind)}</b> Â· ${esc(a.date)}${a.notes?"<br>"+esc(a.notes):""}</p>`).join("")||"<p>No activities recorded.</p>"}</section>
+    <p class="farm-score" style="--band:${color}">${band} · ${gisHealth(latest?.score)}${latest?" · "+esc(latest.date):""}</p>
+    <p>Plot alerts: ${[latest?.score<thresholds.low?"Low health score":"",plot.inactive?`No recorded activity in the last ${thresholds.inactivityDays} days`:""].filter(Boolean).join(" · ")||"None"}</p>
+    <div class="farm-sections"><section><h3>Crop seasons</h3>${plot.seasons.map(c=>`<p><b>${esc(c.name)}</b> · ${esc(c.season)}<br>Sown ${esc(c.sown)}${c.harvest?" · Expected harvest "+esc(c.harvest):""}</p>`).join("")||"<p>No crop seasons recorded.</p>"}</section>
+    <section><h3>Activity timeline</h3>${plot.activities.map(a=>`<p><b>${esc(a.kind)}</b> · ${esc(a.date)}${a.notes?"<br>"+esc(a.notes):""}</p>`).join("")||"<p>No activities recorded.</p>"}</section>
     <section><h3>Health history</h3>${healthTrend(plot.readings)}</section></div>`);
   function select(i){screen.plot=plots[i].id;renderFarmPlots(body,screen)}
   body.querySelector("select").onchange=e=>select(Number(e.target.value));
   const target=body.querySelector(".farm-map");
-  if(!window.L){target.textContent="Plot map is unavailable.";return}
   if(screen.data.demo){mountDemoFarmMap(body,screen,plots,index);return}
-  farmMap=L.map(target,{maxZoom:20,scrollWheelZoom:false,attributionControl:false});
-  L.control.scale({imperial:false}).addTo(farmMap);
-  plots.forEach((p,i)=>{
-    const layer=L.geoJSON(p.geometry,{style:{
-      color:i===index?"#19382e":"#637368",weight:i===index?3:1,
-      fillColor:plotBand(p.readings.at(-1)?.score,thresholds)[0],fillOpacity:0.77
-    }}).addTo(farmMap);
-    layer.on("click",()=>{if(i!==index)select(i)});
-    if(i===index)farmMap.fitBounds(layer.getBounds(),{padding:[22,22],maxZoom:18});
+  farmMap=mountMapcnFarm(target,{
+    plots:plots.map(p=>({id:p.id,geometry:p.geometry,color:plotBand(p.readings.at(-1)?.score,thresholds)[0]})),
+    selected:index,bounds:farmBounds(plot.geometry).array,demo:false,onSelect:select
   });
 }
 
@@ -1735,56 +1811,22 @@ function mountDemoFarmMap(body, screen, plots, index) {
     <div class="demo-analysis-scale" aria-live="polite"></div><div class="demo-analysis-detail" ${settings.expanded ? "" : "hidden"}></div>
     <p class="demo-analysis-note">Demo values and boundaries are simulated. Satellite imagery is a background reference.</p>`;
   body.querySelector(".farm-map").replaceWith(wrapper);
-  const map = (farmMap = L.map(wrapper.querySelector(".farm-map"), {
-    maxZoom: 20,
-    zoomSnap: 0.25,
-    scrollWheelZoom: false,
-  }));
-  L.control.scale({ imperial: false }).addTo(map);
-  const basemap = L.tileLayer(
-    "https://services.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}",
-    {
-      maxNativeZoom: 19,
-      maxZoom: 20,
-      attribution:
-        "Imagery © Esri, Maxar, Earthstar Geographics, and the GIS User Community",
-    },
-  ).addTo(map);
-  basemap.on("tileerror", () => {
-    wrapper.querySelector(".demo-map-caption").textContent =
-      "Sample index tiles · basemap unavailable";
+  const bounds=farmBounds(plot.geometry);
+  const map=farmMap=mountMapcnFarm(wrapper.querySelector(".farm-map"),{
+    plots:plots.map(p=>({id:p.id,geometry:p.geometry,color:"#bfd8a6"})),
+    selected:index,bounds:bounds.array,demo:true,
+    onSelect:i=>{screen.plot=plots[i].id;renderFarmPlots(body,screen)},
+    onError:()=>{wrapper.querySelector(".demo-map-caption").textContent="Sample index tiles · basemap unavailable"}
   });
-  let bounds;
-  plots.forEach((p, i) => {
-    const boundary = L.geoJSON(p.geometry, {
-      style: {
-        color: i === index ? "#fff" : "#bfd8a6",
-        weight: i === index ? 3 : 1,
-        fillOpacity: 0,
-      },
-    }).addTo(map);
-    if (i === index) bounds = boundary.getBounds();
-    boundary.on("click", () => {
-      if (i !== index) {
-        screen.plot = p.id;
-        renderFarmPlots(body, screen);
-      }
-    });
-  });
-  const fit = () => map.fitBounds(bounds, { padding: [30, 30], maxZoom: 20 });
-  fit();
-  wrapper.querySelector(".demo-fit").onclick = fit;
-  let overlay;
+  wrapper.querySelector(".demo-fit").onclick=()=>map.fit();
   function draw() {
     const layer = demoFarmIndices.find((l) => l.id === settings.layer);
     const readingIndex = settings.dates[plot.id] ?? plot.readings.length - 1;
     const raster = demoFarmRaster(plot, layer, readingIndex);
-    if (overlay) map.removeLayer(overlay);
-    overlay = L.imageOverlay(
-      demoFarmImage(raster, layer, plot.geometry, bounds),
-      bounds,
-      { opacity: settings.opacity / 100, interactive: false },
-    ).addTo(map);
+    map.setRaster({
+      url:demoFarmImage(raster,layer,plot.geometry,bounds),
+      coordinates:bounds.coordinates,opacity:settings.opacity/100
+    });
     const low = raster.values.filter((v) => v < 0.4).length;
     const high = raster.values.filter((v) => v >= 0.7).length;
     const counts = [low, raster.values.length - low - high, high];
@@ -1807,7 +1849,7 @@ function mountDemoFarmMap(body, screen, plots, index) {
   };
   wrapper.querySelector("[data-analysis-opacity]").oninput = (e) => {
     settings.opacity = Number(e.target.value);
-    overlay.setOpacity(settings.opacity / 100);
+    map.setOpacity(settings.opacity / 100);
     wrapper.querySelector("output").textContent = settings.opacity + "%";
   };
   wrapper.querySelector("[data-analysis-button]").onclick = (e) => {
