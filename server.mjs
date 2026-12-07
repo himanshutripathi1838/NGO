@@ -748,6 +748,7 @@ export function createApp({
         "/style.css": "style.css",
         "/agridoot-mark.png": "agridoot-mark.png",
         "/favicon.png": "favicon.png",
+        "/network-menu.png": "network-menu.png",
       };
       let file = files[path];
       if (!file) fail(404, "Page not found.");

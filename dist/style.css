@@ -5521,3 +5521,6 @@ dialog[open] {
 .farm-map .maplibregl-ctrl-attrib { max-width:100%; font-size:10px; }
 .farm-map .maplibregl-ctrl-attrib-button { width:24px; height:24px; min-height:24px; padding:0; border:0; box-shadow:none; }
 .demo-farm .demo-map-caption { bottom:58px; }
+.network-menu-icon { display:inline-block; width:20px; height:20px; flex:0 0 20px; vertical-align:middle; background:currentColor; -webkit-mask:url('/network-menu.png') center / 140% no-repeat; mask:url('/network-menu.png') center / 140% no-repeat; }
+.sidebar .nav button.active .network-menu-icon { color:#057449; }
+.mobile-tools button[data-nav="network"] { display:flex; align-items:center; gap:12px; }
