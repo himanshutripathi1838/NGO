@@ -38,7 +38,7 @@ function renderFarmPlots(body, screen) {
   const index=Math.max(0,plots.findIndex(p=>p.id===screen.plot)),plot=plots[index];
   screen.plot=plot.id;
   const latest=plot.readings.at(-1),[color,band]=plotBand(latest?.score,thresholds);
-  body.insertAdjacentHTML("beforeend",`<label class="farm-picker">Farm plot<select>${plots.map((p,i)=>`<option value="${i}" ${i===index?"selected":""}>${esc(p.id)} · ${fmt(p.areaAcres)} acres</option>`).join("")}</select></label>
+  body.insertAdjacentHTML("beforeend",`<label class="farm-picker">Farm plot<select>${plots.map((p,i)=>`<option value="${i}" ${i===index?"selected":""}>${esc(screen.data.demo ? "Demo Farm "+(i+1)+" � "+(p.seasons[0]?.name||"Plot") : p.id)} · ${fmt(p.areaAcres)} acres</option>`).join("")}</select></label>
     <p>${[plot.village,plot.district,plot.state].filter(Boolean).map(esc).join(" · ")}</p>
     <div class="farm-map" aria-label="Farm boundaries, coloured by latest health score"></div>
     <p class="farm-score" style="--band:${color}">${band} · ${gisHealth(latest?.score)}${latest?" · "+esc(latest.date):""}</p>
@@ -50,6 +50,7 @@ function renderFarmPlots(body, screen) {
   body.querySelector("select").onchange=e=>select(Number(e.target.value));
   const target=body.querySelector(".farm-map");
   if(!window.L){target.textContent="Plot map is unavailable.";return}
+  if(screen.data.demo){mountDemoFarmMap(body,screen,plots,index);return}
   farmMap=L.map(target,{maxZoom:20,scrollWheelZoom:false,attributionControl:false});
   L.control.scale({imperial:false}).addTo(farmMap);
   plots.forEach((p,i)=>{

@@ -5455,3 +5455,54 @@ dialog[open] {
 .gis-controls label {display:grid;gap:.3rem;}
 [data-demo-field] span { display:flex; align-items:center; gap:10px; }
 [data-demo-field] input[type="checkbox"] { width:18px; height:18px; flex:none; margin:0; }
+.demo-farm { margin:20px 0; overflow:hidden; border:1px solid #d5e4db; border-radius:20px; background:#fff; }
+.demo-farm-header { display:flex; align-items:center; justify-content:space-between; gap:16px; padding:22px 24px; color:#fff; background:linear-gradient(120deg,#0d3e2f,#167443); }
+.demo-farm-header small { color:#c9e8bc; font-size:11px; font-weight:800; letter-spacing:.12em; }
+.demo-farm-header h3 { margin:6px 0; font-size:26px; color:#fff; }
+.demo-farm-header p { margin:0; color:#deefe3; }
+.demo-farm-header>span { padding:7px 11px; border:1px solid #92bf9d; border-radius:24px; color:#e7f6df; font-size:12px; white-space:nowrap; }
+.demo-farm-toolbar { display:flex; align-items:end; gap:12px; padding:18px 24px; background:#f4f8f2; }
+.demo-farm-toolbar label { display:grid; gap:6px; flex:1; min-width:0; font-weight:700; }
+.demo-farm-toolbar select { background:#fff; min-height:46px; width:100%; }
+.demo-farm-toolbar button { min-height:46px; }
+.demo-map-stage { position:relative; background:#7c8970; }
+.demo-farm .demo-farm-map { height:520px; border:0; border-radius:0; background:#7c8970; }
+.demo-farm .leaflet-image-layer { image-rendering:pixelated; }
+.demo-map-caption { position:absolute; left:14px; bottom:28px; z-index:401; background:#183b2fe8; border-radius:7px; padding:6px 10px; font-size:12px; color:#fff; pointer-events:none; max-width:calc(100% - 28px); }
+.demo-fit { position:absolute; z-index:401; right:14px; top:14px; min-height:44px; padding:10px 15px; border:1px solid #d2e0d2; border-radius:10px; background:#fff; color:#174c35; font-weight:700; box-shadow:0 3px 14px #122e3826; }
+.demo-farm-controls { display:grid; grid-template-columns:1fr 1fr; gap:24px; padding:20px 24px; border-bottom:1px solid #e2ebe3; }
+.demo-farm-controls label { display:grid; gap:7px; min-width:0; font-size:13px; font-weight:700; }
+.demo-farm-controls select { width:100%; background:#f6f9f4; min-height:44px; }
+.demo-farm-controls output { color:#477050; font-weight:500; }
+.demo-farm-controls input[type=range] { width:100%; min-height:32px; accent-color:#1b7347; padding:0; }
+.demo-analysis-scale { padding:20px 24px; }
+.demo-analysis-scale>div:first-child { display:flex; justify-content:space-between; gap:8px; margin-bottom:14px; }
+.demo-analysis-scale>div:first-child span { font-size:12px; color:#557066; }
+.demo-scale-ramp { height:20px; border-radius:5px; }
+.demo-scale-labels { display:flex; justify-content:space-between; margin-top:8px; gap:8px; color:#486354; font-size:12px; }
+.demo-analysis-detail { padding:0 24px 20px; }
+.demo-analysis-detail[hidden] { display:none; }
+.demo-analysis-detail h4 { margin:0 0 12px; }
+.demo-zone-cards { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:10px; }
+.demo-zone-cards article { display:grid; gap:5px; padding:14px; background:#f3f7ef; border:1px solid #dce8d5; border-radius:12px; }
+.demo-zone-cards strong { font-size:25px; color:#174d35; }
+.demo-zone-cards small { color:#526d5e; }
+.demo-analysis-note { margin:0; padding:14px 24px; background:#edf3e9; color:#52634b; font-size:12px; line-height:1.6; }
+@media(max-width:600px) {
+ .demo-farm { border-radius:14px; }
+ .demo-farm-header { padding:18px 16px; align-items:start; }
+ .demo-farm-header h3 { font-size:23px; }
+ .demo-farm-header>span { font-size:10px; padding:5px 8px; }
+ .demo-farm-toolbar { padding:14px 12px; gap:8px; }
+ .demo-farm-toolbar label { font-size:12px; }
+ .demo-farm-toolbar select { font-size:13px; padding:10px 28px 10px 10px; }
+ .demo-farm-toolbar button { padding:10px 12px; font-size:13px; }
+ .demo-farm .demo-farm-map { height:450px; }
+ .demo-farm-controls { padding:16px 12px; gap:12px; }
+ .demo-analysis-scale,.demo-analysis-detail { padding:16px 12px; }
+ .demo-zone-cards { gap:6px; }
+ .demo-zone-cards article { padding:10px 7px; font-size:12px; }
+ .demo-zone-cards strong { font-size:22px; }
+ .demo-scale-labels { font-size:10px; }
+ .demo-analysis-note { padding:12px; }
+}

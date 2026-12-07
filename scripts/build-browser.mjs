@@ -10,6 +10,7 @@ const features = [
   "gis",
   "gis-data",
   "farms",
+  "demo-analysis",
   "members",
   "profile",
   "crops",
