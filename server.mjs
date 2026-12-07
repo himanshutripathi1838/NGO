@@ -1,7 +1,7 @@
 import {importGisFiles} from "./lib/gis/import.mjs";
 import { readGis } from "./lib/gis/read.mjs";
 import { gisFarmerScope, gisScopePath } from "./lib/gis/access.mjs";
-import { demoGisTable, hasDemoGis, saveDemoGis, readDemoGis } from "./lib/gis/demo.mjs";
+import { demoGisTable, hasDemoGis, saveDemoGis, readDemoGis, createFarmerDemo } from "./lib/gis/demo.mjs";
 import { otpTable, memberEmailRequired, memberEmailVerification } from "./lib/member-email.mjs";
 import { accountDetails } from "./lib/account-details.mjs";
 import { memberRole } from "./lib/member-role.mjs";
@@ -476,6 +476,10 @@ export function createApp({
           if(a.role!==0)fail(403,"Only the Super Admin can import GIS data.");
           const {files}=await body(req,1024*1024);
           return json(res,200,await importGisFiles(all,files));
+        }
+        const demoCreate = path.match(/^\/api\/gis-demo\/farmers\/([^/]+)$/);
+        if (req.method === "POST" && demoCreate) {
+          return json(res, 200, await createFarmerDemo(all, run, a.id, demoCreate[1]));
         }
         if (req.method === "GET" && path.startsWith("/api/gis-demo/")) {
           const result = await readDemoGis(path.replace("/api/gis-demo/", "/api/gis/"), all, a.id);

@@ -1,7 +1,7 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {DatabaseSync} from 'node:sqlite';
-import {demoGisTable, saveDemoGis, readDemoGis, hasDemoGis} from '../lib/gis/demo.mjs';
+import {demoGisTable, saveDemoGis, readDemoGis, hasDemoGis, createFarmerDemo} from '../lib/gis/demo.mjs';
 
 test('demo GIS persists per farmer, supports drill-down, and isolates branches', async () => {
   const db = new DatabaseSync(':memory:');
@@ -12,8 +12,11 @@ test('demo GIS persists per farmer, supports drill-down, and isolates branches',
     for (const row of [['ngo',null,1,'NGO',null],['fpo','ngo',2,'FPO',null],['farmer','fpo',4,'Farmer','Rampur'],['other',null,1,'Other NGO',null]]) {
       run('INSERT INTO accounts VALUES(?,?,?,?,?)',...row);
     }
+    await assert.rejects(createFarmerDemo(all,run,'other','farmer'),{status:403});
+    await createFarmerDemo(all,run,'farmer','farmer');
+    const saved = (await all('SELECT data FROM gis_demo'))[0].data;
     saveDemoGis(run, {id:'farmer',village:'Rampur'});
-    saveDemoGis(run, {id:'farmer',village:'Rampur'});
+    assert.equal((await all('SELECT data FROM gis_demo'))[0].data,saved);
     assert.equal(await hasDemoGis(all,'ngo'),true);
     assert.equal(await hasDemoGis(all,'other'),false);
     const summary = await readDemoGis('/api/gis/summary',all,'ngo');

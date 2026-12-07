@@ -192,9 +192,19 @@ function mountGis() {
     ${s.demo ? '<p role="status">Demo data · Sample boundaries, crops and health scores.</p>' : ""}
     <div class="gis-body"></div></section>`;
   const root = content.firstElementChild;
-  root.onclick = (e) => {
+  root.onclick = async (e) => {
     const b = e.target.closest("button");
     if (!b) return;
+    if(b.hasAttribute("data-create-demo")){
+      b.disabled=true;
+      try{
+        await api("gis-demo/farmers/"+encodeURIComponent(b.dataset.createDemo),"POST",{});
+        state.gisDemoAvailable=true;
+        s.demo=true;s.data=null;s.farmer=b.dataset.createDemo;s.plot=null;
+        mountGis();
+      }catch(error){toast(error.message);b.disabled=false}
+      return;
+    }
     if(b.hasAttribute("data-demo-toggle")){s.demo=!s.demo;s.data=null;s.trail=[];s.plot=null;s.page=0;mountGis();return}
     if (b.hasAttribute("data-gis-retry")) {
       loadGis();

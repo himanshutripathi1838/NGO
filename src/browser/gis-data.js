@@ -50,6 +50,8 @@ function plotRegister(body,s){
     bindGisExport(body,s.tab,headers,filtered.map(r=>[r.name,r.id,r.village,r.district,r.state,r.crops.join(", "),r.acres,r.score,r.date,flags(r)]));
     const results=body.querySelector(".gis-results");
     results.innerHTML=filtered.length?`<table class="gis-table"><thead><tr>${["Farmer / plot","Village","Crops","Health","Alerts"].map(v=>"<th>"+v+"</th>").join("")}</tr></thead><tbody>${filtered.slice(s.page*20,s.page*20+20).map((r,i)=>`<tr><th><button class="gis-link" data-open-plot="${i}">${esc(r.name)} →</button><small>${esc(r.id)}</small></th><td data-label="Village">${esc(r.village)}</td><td data-label="Crops">${esc(r.crops.join(", "))||"—"}</td><td data-label="Health">${gisHealth(r.score)}</td><td data-label="Alerts">${flags(r)||"None"}</td></tr>`).join("")}</tbody></table>`:"<p>No matching plots.</p>";
+    if(!items.length && s.demo && s.tab==="plots" && state.user.role===4)
+      results.insertAdjacentHTML("beforeend",demoPlotSetup(state.user.id));
     if(pages>1)results.insertAdjacentHTML("beforeend",`<div class="gis-pager"><button data-step="-1" ${!s.page?"disabled":""}>Previous</button><span>Page ${s.page+1} of ${pages}</span><button data-step="1" ${s.page===pages-1?"disabled":""}>Next</button></div>`);
     results.querySelectorAll("[data-step]").forEach(b=>b.onclick=()=>{s.page+=Number(b.dataset.step);draw()});
     results.querySelectorAll("[data-open-plot]").forEach(b=>b.onclick=()=>{
