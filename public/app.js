@@ -1498,7 +1498,7 @@ function loadMapcn() {
   if (window.MapcnFarm) return Promise.resolve(window.MapcnFarm);
   mapcnBundle ??= new Promise((resolve, reject) => {
     const script = document.createElement("script");
-    script.src = "/vendor/mapcn/farm-map.js?v=20261207";
+    script.src = "/vendor/mapcn/farm-map.js?v=20261207-imagery";
     script.onload = () => resolve(window.MapcnFarm);
     script.onerror = () => {
       mapcnBundle = null;

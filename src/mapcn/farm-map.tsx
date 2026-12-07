@@ -28,7 +28,8 @@ const satelliteStyle: StyleSpecification = {
         "https://services.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}",
       ],
       tileSize: 256,
-      maxzoom: 19,
+      // Reuse covered imagery tiles when zooming beyond the provider's local coverage.
+      maxzoom: 17,
       attribution:
         "Imagery © Esri, Maxar, Earthstar Geographics, and the GIS User Community",
     },
