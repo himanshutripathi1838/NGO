@@ -116,7 +116,7 @@ function reportPage(u) {
       month: "long",
       year: "numeric",
     });
-  return `<section class="report-page"><div class="report-head"><div><div class="crumbs"><button data-nav="overview">Overview</button><span>›</span><strong>Reports</strong></div><span class="report-kicker">LIVE NETWORK REPORT</span><h1>Reports and insights</h1><p>Review your permitted network data on screen. Download is optional.</p></div><button class="primary" data-action="export">${icon("download")}Export CSV</button></div><div class="report-filterbar"><div class="report-filterbar-left"><div class="report-filter-item"><span class="report-filter-lbl">Season</span>${customSelect(
+  return `<section class="report-page"><div class="report-head"><div><div class="crumbs"><button data-nav="overview">Overview</button><span>›</span><strong>Reports</strong></div><span class="report-kicker">LIVE NETWORK REPORT</span><h1>Reports and insights</h1><p>Review your permitted network data on screen. Download is optional.</p></div>${u.role === 0 ? "" : `<button class="primary" data-action="export">${icon("download")}Export CSV</button>`}</div><div class="report-filterbar"><div class="report-filterbar-left"><div class="report-filter-item"><span class="report-filter-lbl">Season</span>${customSelect(
     "reportSeason",
     season,
     "All seasons",
