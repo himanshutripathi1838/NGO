@@ -178,7 +178,7 @@ function mountGis() {
     gisScreen = newGisScreen();
   const s = gisScreen;
   const content = $(".content");
-  content.innerHTML = `<section class="gis-screen"><header class="gis-heading"><h1>Khet ki health</h1><p>${esc(state.user.name)} · ${esc(types[state.user.role])}</p></header>
+  content.innerHTML = `<section class="gis-screen"><header class="gis-heading"><h1>Farm Health</h1><p>${esc(state.user.name)} · ${esc(types[state.user.role])}</p></header>
     <nav aria-label="GIS views" class="gis-tabs">${Object.entries(gisTabs)
       .filter(([k]) => (k !== "hierarchy" || state.user.role < 4) && (k!=="import" || state.user.role===0))
       .map(
