@@ -566,6 +566,7 @@ function render() {
     design = roleDesign[u.role],
     s = stats(current),
     farmer = n.role === 4,
+    compactOverview = u.role === 0 && view === "overview" && current === u.id,
     child = types[n.role + 1],
     r = kids(current).filter((n) =>
       (n.name + " " + n.code).toLowerCase().includes(query.toLowerCase()),
@@ -620,7 +621,7 @@ function render() {
       )
       .join(
         "",
-      )}</section>${view === "overview" ? charts(r) : ""}<section class="panel records-panel"><div class="table-head"><div><h2>${farmer ? "My crop diary" : n.role === 2 ? "Your CRPs and direct farmers" : "Your " + child + "s"}</h2><p>${farmer ? "Keep a separate record for every crop and season." : "Open a member to explore their linked records."}</p></div>${!farmer ? `<input id="search" class="search" aria-label="Search name or referral code" placeholder="Search name or referral code…" value="${esc(query)}">` : ""}</div><div id="table">${farmer ? cropTable(n) : memberTable(r)}</div></section><footer><span>© 2026 Agridoot · Growing a connected future</span><span>${esc(design.badge)} · secure role access</span></footer></div></main>`;
+      )}</section>${view === "overview" && !compactOverview ? charts(r) : ""}${compactOverview ? "" : `<section class="panel records-panel"><div class="table-head"><div><h2>${farmer ? "My crop diary" : n.role === 2 ? "Your CRPs and direct farmers" : "Your " + child + "s"}</h2><p>${farmer ? "Keep a separate record for every crop and season." : "Open a member to explore their linked records."}</p></div>${!farmer ? `<input id="search" class="search" aria-label="Search name or referral code" placeholder="Search name or referral code…" value="${esc(query)}">` : ""}</div><div id="table">${farmer ? cropTable(n) : memberTable(r)}</div></section>`}<footer><span>© 2026 Agridoot · Growing a connected future</span><span>${esc(design.badge)} · secure role access</span></footer></div></main>`;
   if (view === "profile") $(".content").innerHTML = profilePage(u);
   if (view === "reports") $(".content").innerHTML = reportPage(u);
   if (view === "gis") mountGis();
