@@ -1,7 +1,3 @@
-import {importGisFiles} from "./lib/gis/import.mjs";
-import { readGis } from "./lib/gis/read.mjs";
-import { gisFarmerScope, gisScopePath } from "./lib/gis/access.mjs";
-import { demoGisTable, hasDemoGis, saveDemoGis, readDemoGis, createFarmerDemo } from "./lib/gis/demo.mjs";
 import { otpTable, memberEmailRequired, memberEmailVerification } from "./lib/member-email.mjs";
 import { accountDetails } from "./lib/account-details.mjs";
 import { memberRole } from "./lib/member-role.mjs";
@@ -87,7 +83,7 @@ export function createApp({
 } = {}) {
   if (dbPath !== ":memory:") mkdirSync(dirname(dbPath), { recursive: true });
   const db = new DatabaseSync(dbPath);
-  db.exec(`PRAGMA foreign_keys=ON; ${otpTable}; ${demoGisTable}; PRAGMA journal_mode=WAL; PRAGMA busy_timeout=5000;
+  db.exec(`PRAGMA foreign_keys=ON; ${otpTable}; PRAGMA journal_mode=WAL; PRAGMA busy_timeout=5000;
  CREATE TABLE IF NOT EXISTS accounts(id TEXT PRIMARY KEY,parent_id TEXT REFERENCES accounts(id),role INTEGER NOT NULL CHECK(role BETWEEN 0 AND 4),name TEXT NOT NULL,phone TEXT NOT NULL UNIQUE,code TEXT NOT NULL UNIQUE,password_hash TEXT,active INTEGER NOT NULL DEFAULT 1 CHECK(active IN(0,1)),version INTEGER NOT NULL DEFAULT 1,created_at INTEGER NOT NULL);
  CREATE UNIQUE INDEX IF NOT EXISTS one_root ON accounts(role) WHERE role=0;
  CREATE INDEX IF NOT EXISTS account_parent ON accounts(parent_id);
@@ -345,7 +341,7 @@ export function createApp({
       );
       res.setHeader(
         "Content-Security-Policy",
-        "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self' data:; img-src 'self' data: https://services.arcgisonline.com; connect-src 'self' data: https://services.arcgisonline.com; object-src 'none'; media-src 'none'; worker-src 'self'; frame-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'",
+        "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self' data:; img-src 'self' data:; connect-src 'self'; object-src 'none'; media-src 'none'; worker-src 'none'; frame-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'",
       );
       const origin = `http://127.0.0.1:${server.address()?.port}`,
         local = `http://localhost:${server.address()?.port}`;
@@ -472,28 +468,6 @@ export function createApp({
           );
           return json(res, 200, { ok: true });
         }
-        if(path==="/api/gis/import" && req.method==="POST"){
-          if(a.role!==0)fail(403,"Only the Super Admin can import GIS data.");
-          const {files}=await body(req,1024*1024);
-          return json(res,200,await importGisFiles(all,files));
-        }
-        const demoCreate = path.match(/^\/api\/gis-demo\/farmers\/([^/]+)$/);
-        if (req.method === "POST" && demoCreate) {
-          return json(res, 200, await createFarmerDemo(all, run, a.id, demoCreate[1]));
-        }
-        if (req.method === "GET" && path.startsWith("/api/gis-demo/")) {
-          const result = await readDemoGis(path.replace("/api/gis-demo/", "/api/gis/"), all, a.id);
-          if (result !== undefined) return json(res, 200, result);
-        }
-        const gisScope = gisScopePath.exec(path);
-        if (gisScope && req.method === "GET") {
-          const scope = await gisFarmerScope(all, a.id, gisScope[1]);
-          return json(res, 200, scope);
-        }
-        if (req.method === "GET" && path.startsWith("/api/gis/")) {
-          const result = await readGis(path, all, a.id);
-          if (result !== undefined) return json(res, 200, result);
-        }
         if (path === "/api/state" && req.method === "GET") {
           let members = subtree(a.id),
             ids = new Set(members.map((m) => m.id));
@@ -508,7 +482,6 @@ export function createApp({
           return json(res, 200, {
             user: publicAccount(a),
             csrf: s.csrf,
-          gisDemoAvailable: await hasDemoGis(all, a.id),
           memberEmailRequired: memberEmailRequired(clock()),
             nodes: members.map(publicAccount),
             crops,
@@ -542,7 +515,6 @@ export function createApp({
           if (requestCode) return json(res, 200, sent);
           let result = tx(() => {
             let child = createAccount(d, a.id, role);
-            if (role === 4 && d.demoGis === "yes") saveDemoGis(run, publicAccount(child));
             let raw = invitation(child.id);
             audit(a.id, "member_added", child.id);
             return { member: publicAccount(child), activationToken: raw };
@@ -740,9 +712,6 @@ export function createApp({
       const files = {
         "/": "index.html",
         "/index.html": "index.html",
-        "/vendor/mapcn/farm-map.js": "vendor/mapcn/farm-map.js",
-        "/vendor/mapcn/farm-map.css": "vendor/mapcn/farm-map.css",
-        "/vendor/mapcn/worker.js": "vendor/mapcn/worker.js",
         "/vendor/exceljs/exceljs.min.js": "vendor/exceljs/exceljs.min.js",
         "/app.js": "app.js",
         "/style.css": "style.css",
